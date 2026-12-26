@@ -1,0 +1,11 @@
+TrialID,SourceCorpus,SpeakerAnchor,Sentence,MaxGrabsPerPulse,HumanPulseSignature
+SHAK-001,karpathy/nanoGPT/tinyshakespeare,First Citizen,"Before we proceed any further, hear me speak.",3,"[FLOW: Before] -> [GRAB: we] -> [FLOW: proceed] -> [GRAB: any further,] -> [FLOW: hear] -> [GRAB: me] -> [FLOW: speak.] -> [STOP-RESET]"
+SHAK-002,karpathy/nanoGPT/tinyshakespeare,First Citizen,You are all resolved rather to die than to famish?,4,[GRAB: You] -> [FLOW: are] -> [GRAB: all] -> [FLOW: resolved] -> [GRAB: rather to] -> [FLOW: die] -> [GRAB: than to] -> [FLOW: famish?] -> [STOP-RESET]
+SHAK-003,karpathy/nanoGPT/tinyshakespeare,First Citizen,"First, you know Caius Marcius is chief enemy to the people.",3,"[GRAB: First, you] -> [FLOW: know] -> [GRAB: Caius Marcius] -> [FLOW: is] -> [GRAB: chief enemy to the people.] -> [STOP-RESET]"
+SHAK-004,karpathy/nanoGPT/tinyshakespeare,All,"We know't, we know't.",2,"[GRAB: We] -> [FLOW: know't,] -> [GRAB: we] -> [FLOW: know't.] -> [STOP-RESET]"
+SHAK-005,karpathy/nanoGPT/tinyshakespeare,First Citizen,"Let us kill him, and we'll have corn at our own price.",3,"[FLOW: Let] -> [GRAB: us] -> [FLOW: kill] -> [GRAB: him, and we'll] -> [FLOW: have] -> [GRAB: corn at our own price.] -> [STOP-RESET]"
+SHAK-006,karpathy/nanoGPT/tinyshakespeare,All,No more talking on't;,1,[GRAB: No more talking on't;] -> [STOP-RESET]
+SHAK-007,karpathy/nanoGPT/tinyshakespeare,All,"let it be done: away, away!",1,"[FLOW: let] -> [GRAB: it] -> [FLOW: be done:] -> [STOP-RESET] -> [FLOW: away, away!] -> [STOP-RESET]"
+SHAK-008,karpathy/nanoGPT/tinyshakespeare,Second Citizen,"One word, good citizens.",1,"[GRAB: One word, good citizens.] -> [STOP-RESET]"
+SHAK-009,karpathy/nanoGPT/tinyshakespeare,First Citizen,"We are accounted poor citizens, the patricians good.",2,"[GRAB: We] -> [FLOW: are accounted] -> [GRAB: poor citizens, the patricians good.] -> [STOP-RESET]"
+SHAK-010,karpathy/nanoGPT/tinyshakespeare,First Citizen,our sufferance is a gain to them.,2,[GRAB: our sufferance] -> [FLOW: is] -> [GRAB: a gain to them.] -> [STOP-RESET]
