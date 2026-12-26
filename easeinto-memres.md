@@ -88,3 +88,5 @@ Now those individual trickles drop straight down into their vertical output wire
 Suppose our Stop [Reset] threshold gate at the bottom of the grid is set to trigger at 15 Amps:
 • Column A (8 Amps): Below 15 Amps—stays quiet.
 • Column B (17 Amps): Crosses 15 Amps—triggers the Stop [Reset] discharge, firing the "Step Back" intention and clearing the circuit back to zero for the next observation.
+---ref-- https://aihwkit.readthedocs.io/en/latest/analog_ai.html
+https://www.youtube.com/watch?v=rvA5r4LtVnc
