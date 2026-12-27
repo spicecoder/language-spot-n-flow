@@ -350,6 +350,26 @@ class ModernSpotFlowWrapper(nn.Module):
         else:
             self.compression_gates = None
 
+    def train(self, mode: bool = True):
+        """
+        Keep the 100% frozen HuggingFace base model out of `hf_model.train(True)`
+        so transformers 5.x does not attempt to auto-load Linux-only `triton` /
+        `liger-kernels` on Windows, while properly toggling training mode on all
+        Spot-n-Flow adapter modules (LoRA dropout + CompressionGates).
+        """
+        self.training = mode
+        for layer in self.base.layers:
+            attn = layer.self_attn
+            for proj_name in ("q_proj", "k_proj", "v_proj", "o_proj"):
+                proj = getattr(attn, proj_name, None)
+                if isinstance(proj, LoRALinear):
+                    proj.training = mode
+                    if hasattr(proj.dropout, "train"):
+                        proj.dropout.train(mode)
+        if self.compression_gates is not None:
+            self.compression_gates.train(mode)
+        return self
+
     def param_counts(self) -> Dict[str, int]:
         total = sum(p.numel() for p in self.parameters())
         trainable = sum(p.numel() for p in self.parameters() if p.requires_grad)

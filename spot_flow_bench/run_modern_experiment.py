@@ -32,6 +32,7 @@ import time
 from typing import Dict, List, Optional, Tuple
 
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/spot_flow_mpl")
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -439,7 +440,10 @@ def run_arm(
     np.random.seed(args.seed)
 
     load_dtype = torch.bfloat16 if (device.type == "cuda" and torch.cuda.is_bf16_supported()) else torch.float32
-    hf_model = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=load_dtype)
+    try:
+        hf_model = AutoModelForCausalLM.from_pretrained(args.model, dtype=load_dtype, use_kernels=False)
+    except TypeError:
+        hf_model = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=load_dtype)
 
     # Expand embeddings cleanly if [STOP] token was newly added
     if hf_model.get_input_embeddings().weight.size(0) < len(tokenizer):
