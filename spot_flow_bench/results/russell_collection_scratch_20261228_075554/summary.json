@@ -1,0 +1,5017 @@
+{
+  "timestamp": "20261228_075554",
+  "device": "cuda",
+  "args": {
+    "dataset": "russell_collection",
+    "input_txt": null,
+    "data_root": "spot_flow_bench/data",
+    "results_root": "spot_flow_bench/results",
+    "parser": "heuristic",
+    "reparse": false,
+    "arms": [
+      "causal",
+      "m_pulse",
+      "spot_flow"
+    ],
+    "init_from": "scratch",
+    "device": "cuda",
+    "steps": 1000,
+    "eval_interval": 100,
+    "eval_batches": 16,
+    "batch_size": 16,
+    "block_size": 256,
+    "n_layer": 6,
+    "n_head": 6,
+    "n_embd": 384,
+    "dropout": 0.15,
+    "lr": 0.0006,
+    "role_loss_weight": 0.5,
+    "role_pos_weight": 0.0,
+    "residual_gate": null,
+    "mask_anneal_steps": -1,
+    "gate_lr_mult": 0.0,
+    "gen_tokens": 160,
+    "temperature": 0.8,
+    "top_k": 40,
+    "seed": 1337
+  },
+  "dataset_meta": {
+    "dataset": "russell_collection",
+    "source": "C:\\Users\\prona\\Documents\\TechnicalRef\\QuickResearchDev\\SpotnFlow\\language-spot-n-flow\\spot_flow_bench\\corpora\\russell_collection.txt",
+    "parser_mode": "heuristic",
+    "ollama_model": null,
+    "vocab_size": 50258,
+    "stop_token_id": 50257,
+    "num_units": 8499,
+    "train_units": 7649,
+    "val_units": 850,
+    "train_tokens": 244410,
+    "val_tokens": 25611,
+    "total_tokens": 270021,
+    "total_pulses": 18239,
+    "mean_tokens_per_pulse": 14.8,
+    "mean_grabs_per_pulse": 3.11,
+    "pct_pulses_le_4_grabs": 100.0,
+    "grab_token_fraction": 0.674,
+    "elapsed_sec": 0.86
+  },
+  "mask_sparsity": {
+    "causal_allowed_pairs": 526336.0,
+    "m_pulse_allowed_pairs": 72913.0,
+    "attention_pruned_pct": 86.15,
+    "effective_attention_density_pct": 13.85
+  },
+  "equivalence_max_diff": 1.1920928955078125e-07,
+  "arms": {
+    "causal": {
+      "arm": "causal",
+      "param_count": 30044928,
+      "arch": {
+        "n_layer": 6,
+        "n_head": 6,
+        "n_embd": 384,
+        "block_size": 256,
+        "residual_gate": false,
+        "gate_lr_mult": 1.0,
+        "mask_anneal_steps": 0
+      },
+      "train_elapsed_sec": 67.09,
+      "final": {
+        "step": 1000,
+        "train_loss": 3.8078,
+        "val_full_loss": 4.4445,
+        "val_full_ppl": 85.16,
+        "val_content_loss": 4.7146,
+        "val_content_ppl": 111.57,
+        "anchor_probe_tokens": 10467,
+        "anchor_recall_loss": 3.9754,
+        "anchor_recall_ppl": 53.27,
+        "anchor_top10_pct": 66.01,
+        "router_accuracy_pct": null,
+        "router_balanced_acc_pct": null,
+        "router_grab_f1_pct": null,
+        "router_flow_f1_pct": null
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 10.88,
+          "val_full_loss": 10.88,
+          "val_full_ppl": 53104.14,
+          "val_content_loss": 10.8864,
+          "val_content_ppl": 53444.24,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 10.9321,
+          "anchor_recall_ppl": 55941.12,
+          "anchor_top10_pct": 0.01,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 100,
+          "train_loss": 7.5244,
+          "val_full_loss": 5.3737,
+          "val_full_ppl": 215.67,
+          "val_content_loss": 5.6839,
+          "val_content_ppl": 294.09,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 5.0523,
+          "anchor_recall_ppl": 156.38,
+          "anchor_top10_pct": 52.08,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 200,
+          "train_loss": 5.227,
+          "val_full_loss": 4.9497,
+          "val_full_ppl": 141.13,
+          "val_content_loss": 5.2122,
+          "val_content_ppl": 183.5,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.6621,
+          "anchor_recall_ppl": 105.85,
+          "anchor_top10_pct": 55.59,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 300,
+          "train_loss": 4.79,
+          "val_full_loss": 4.8296,
+          "val_full_ppl": 125.15,
+          "val_content_loss": 5.0947,
+          "val_content_ppl": 163.16,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.4956,
+          "anchor_recall_ppl": 89.62,
+          "anchor_top10_pct": 57.97,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 400,
+          "train_loss": 4.5517,
+          "val_full_loss": 4.7569,
+          "val_full_ppl": 116.38,
+          "val_content_loss": 5.0332,
+          "val_content_ppl": 153.42,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.3715,
+          "anchor_recall_ppl": 79.16,
+          "anchor_top10_pct": 59.6,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 500,
+          "train_loss": 4.3752,
+          "val_full_loss": 4.6479,
+          "val_full_ppl": 104.36,
+          "val_content_loss": 4.9319,
+          "val_content_ppl": 138.64,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.3107,
+          "anchor_recall_ppl": 74.49,
+          "anchor_top10_pct": 60.82,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 600,
+          "train_loss": 4.1735,
+          "val_full_loss": 4.5819,
+          "val_full_ppl": 97.7,
+          "val_content_loss": 4.8564,
+          "val_content_ppl": 128.56,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.1609,
+          "anchor_recall_ppl": 64.13,
+          "anchor_top10_pct": 62.58,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 700,
+          "train_loss": 4.0544,
+          "val_full_loss": 4.514,
+          "val_full_ppl": 91.29,
+          "val_content_loss": 4.7891,
+          "val_content_ppl": 120.19,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.1035,
+          "anchor_recall_ppl": 60.55,
+          "anchor_top10_pct": 63.9,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 800,
+          "train_loss": 3.956,
+          "val_full_loss": 4.4781,
+          "val_full_ppl": 88.07,
+          "val_content_loss": 4.7468,
+          "val_content_ppl": 115.21,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.047,
+          "anchor_recall_ppl": 57.22,
+          "anchor_top10_pct": 64.75,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 900,
+          "train_loss": 3.8681,
+          "val_full_loss": 4.4592,
+          "val_full_ppl": 86.42,
+          "val_content_loss": 4.7309,
+          "val_content_ppl": 113.39,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.0235,
+          "anchor_recall_ppl": 55.9,
+          "anchor_top10_pct": 64.92,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 1000,
+          "train_loss": 3.8078,
+          "val_full_loss": 4.4445,
+          "val_full_ppl": 85.16,
+          "val_content_loss": 4.7146,
+          "val_content_ppl": 111.57,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 3.9754,
+          "anchor_recall_ppl": 53.27,
+          "anchor_top10_pct": 66.01,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        }
+      ],
+      "generation_summary": {
+        "avg_peak_kv": 174.33,
+        "avg_mean_kv": 87.67,
+        "avg_stop_resets": 11.33,
+        "avg_tok_per_sec": 247.44,
+        "avg_distinct_2": 0.783,
+        "avg_distinct_3": 0.922
+      },
+      "generations": [
+        {
+          "prompt": "Metaphysics, or the attempt to conceive the world as a whole",
+          "prompt_tokens": 14,
+          "decoded": "Metaphysics, or the attempt to conceive the world as a whole system of [STOP]  the world. [STOP] \nThe universe of the view of the world and ideal and matter, and which is [STOP]  less precise, and the study which, is only good and the world of [STOP]  matter. [STOP] \nLet us suppose that life is more or less subjective than anything, and in the whole, and the universe of man must [STOP]  our present. [STOP] \nThe philosophy of the world is always believed by which a world is a belief that a priorioms are [STOP]  not to the world. [STOP] \nThus our sense is real world which we may be given, and what is a very great and the universe of [STOP]  the objects, or for all that this point from the world of the sense must be made [STOP]  the fact of mind, and that, though at any reason is to",
+          "peak_kv": 174,
+          "mean_kv": 87.5,
+          "final_kv": 174,
+          "stop_resets": 11,
+          "tok_per_sec": 245.38,
+          "distinct_2": 0.804,
+          "distinct_3": 0.932,
+          "kv_trace": [
+            {
+              "step": 0,
+              "token_id": 9171,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 1,
+              "total_kv": 1
+            },
+            {
+              "step": 1,
+              "token_id": 6570,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 2,
+              "total_kv": 2
+            },
+            {
+              "step": 2,
+              "token_id": 23154,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 3,
+              "total_kv": 3
+            },
+            {
+              "step": 3,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 4,
+              "total_kv": 4
+            },
+            {
+              "step": 4,
+              "token_id": 393,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 5,
+              "total_kv": 5
+            },
+            {
+              "step": 5,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 6,
+              "total_kv": 6
+            },
+            {
+              "step": 6,
+              "token_id": 2230,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 7,
+              "total_kv": 7
+            },
+            {
+              "step": 7,
+              "token_id": 284,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 8,
+              "total_kv": 8
+            },
+            {
+              "step": 8,
+              "token_id": 33669,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 9,
+              "total_kv": 9
+            },
+            {
+              "step": 9,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 10,
+              "total_kv": 10
+            },
+            {
+              "step": 10,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 11,
+              "total_kv": 11
+            },
+            {
+              "step": 11,
+              "token_id": 355,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 12,
+              "total_kv": 12
+            },
+            {
+              "step": 12,
+              "token_id": 257,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 13,
+              "total_kv": 13
+            },
+            {
+              "step": 13,
+              "token_id": 2187,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 14,
+              "total_kv": 14
+            },
+            {
+              "step": 14,
+              "token_id": 1080,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 15,
+              "total_kv": 15
+            },
+            {
+              "step": 15,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 16,
+              "total_kv": 16
+            },
+            {
+              "step": 16,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 0,
+              "active_kv": 17,
+              "total_kv": 17
+            },
+            {
+              "step": 17,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 18,
+              "total_kv": 18
+            },
+            {
+              "step": 18,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 19,
+              "total_kv": 19
+            },
+            {
+              "step": 19,
+              "token_id": 13,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 20,
+              "total_kv": 20
+            },
+            {
+              "step": 20,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 0,
+              "active_kv": 21,
+              "total_kv": 21
+            },
+            {
+              "step": 21,
+              "token_id": 198,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 22,
+              "total_kv": 22
+            },
+            {
+              "step": 22,
+              "token_id": 464,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 23,
+              "total_kv": 23
+            },
+            {
+              "step": 23,
+              "token_id": 6881,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 24,
+              "total_kv": 24
+            },
+            {
+              "step": 24,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 25,
+              "total_kv": 25
+            },
+            {
+              "step": 25,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 26,
+              "total_kv": 26
+            },
+            {
+              "step": 26,
+              "token_id": 1570,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 27,
+              "total_kv": 27
+            },
+            {
+              "step": 27,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 28,
+              "total_kv": 28
+            },
+            {
+              "step": 28,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 29,
+              "total_kv": 29
+            },
+            {
+              "step": 29,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 30,
+              "total_kv": 30
+            },
+            {
+              "step": 30,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 31,
+              "total_kv": 31
+            },
+            {
+              "step": 31,
+              "token_id": 7306,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 32,
+              "total_kv": 32
+            },
+            {
+              "step": 32,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 33,
+              "total_kv": 33
+            },
+            {
+              "step": 33,
+              "token_id": 2300,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 34,
+              "total_kv": 34
+            },
+            {
+              "step": 34,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 35,
+              "total_kv": 35
+            },
+            {
+              "step": 35,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 36,
+              "total_kv": 36
+            },
+            {
+              "step": 36,
+              "token_id": 543,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 37,
+              "total_kv": 37
+            },
+            {
+              "step": 37,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 38,
+              "total_kv": 38
+            },
+            {
+              "step": 38,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 0,
+              "active_kv": 39,
+              "total_kv": 39
+            },
+            {
+              "step": 39,
+              "token_id": 1342,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 40,
+              "total_kv": 40
+            },
+            {
+              "step": 40,
+              "token_id": 7141,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 41,
+              "total_kv": 41
+            },
+            {
+              "step": 41,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 42,
+              "total_kv": 42
+            },
+            {
+              "step": 42,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 43,
+              "total_kv": 43
+            },
+            {
+              "step": 43,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 44,
+              "total_kv": 44
+            },
+            {
+              "step": 44,
+              "token_id": 2050,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 45,
+              "total_kv": 45
+            },
+            {
+              "step": 45,
+              "token_id": 543,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 46,
+              "total_kv": 46
+            },
+            {
+              "step": 46,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 47,
+              "total_kv": 47
+            },
+            {
+              "step": 47,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 48,
+              "total_kv": 48
+            },
+            {
+              "step": 48,
+              "token_id": 691,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 49,
+              "total_kv": 49
+            },
+            {
+              "step": 49,
+              "token_id": 922,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 50,
+              "total_kv": 50
+            },
+            {
+              "step": 50,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 51,
+              "total_kv": 51
+            },
+            {
+              "step": 51,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 52,
+              "total_kv": 52
+            },
+            {
+              "step": 52,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 53,
+              "total_kv": 53
+            },
+            {
+              "step": 53,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 54,
+              "total_kv": 54
+            },
+            {
+              "step": 54,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 0,
+              "active_kv": 55,
+              "total_kv": 55
+            },
+            {
+              "step": 55,
+              "token_id": 2300,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 56,
+              "total_kv": 56
+            },
+            {
+              "step": 56,
+              "token_id": 13,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 57,
+              "total_kv": 57
+            },
+            {
+              "step": 57,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 0,
+              "active_kv": 58,
+              "total_kv": 58
+            },
+            {
+              "step": 58,
+              "token_id": 198,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 59,
+              "total_kv": 59
+            },
+            {
+              "step": 59,
+              "token_id": 5756,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 60,
+              "total_kv": 60
+            },
+            {
+              "step": 60,
+              "token_id": 514,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 61,
+              "total_kv": 61
+            },
+            {
+              "step": 61,
+              "token_id": 11691,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 62,
+              "total_kv": 62
+            },
+            {
+              "step": 62,
+              "token_id": 326,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 63,
+              "total_kv": 63
+            },
+            {
+              "step": 63,
+              "token_id": 1204,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 64,
+              "total_kv": 64
+            },
+            {
+              "step": 64,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 65,
+              "total_kv": 65
+            },
+            {
+              "step": 65,
+              "token_id": 517,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 66,
+              "total_kv": 66
+            },
+            {
+              "step": 66,
+              "token_id": 393,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 67,
+              "total_kv": 67
+            },
+            {
+              "step": 67,
+              "token_id": 1342,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 68,
+              "total_kv": 68
+            },
+            {
+              "step": 68,
+              "token_id": 19088,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 69,
+              "total_kv": 69
+            },
+            {
+              "step": 69,
+              "token_id": 621,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 70,
+              "total_kv": 70
+            },
+            {
+              "step": 70,
+              "token_id": 1997,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 71,
+              "total_kv": 71
+            },
+            {
+              "step": 71,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 72,
+              "total_kv": 72
+            },
+            {
+              "step": 72,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 73,
+              "total_kv": 73
+            },
+            {
+              "step": 73,
+              "token_id": 287,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 74,
+              "total_kv": 74
+            },
+            {
+              "step": 74,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 75,
+              "total_kv": 75
+            },
+            {
+              "step": 75,
+              "token_id": 2187,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 76,
+              "total_kv": 76
+            },
+            {
+              "step": 76,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 77,
+              "total_kv": 77
+            },
+            {
+              "step": 77,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 78,
+              "total_kv": 78
+            },
+            {
+              "step": 78,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 79,
+              "total_kv": 79
+            },
+            {
+              "step": 79,
+              "token_id": 6881,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 80,
+              "total_kv": 80
+            },
+            {
+              "step": 80,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 81,
+              "total_kv": 81
+            },
+            {
+              "step": 81,
+              "token_id": 582,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 82,
+              "total_kv": 82
+            },
+            {
+              "step": 82,
+              "token_id": 1276,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 83,
+              "total_kv": 83
+            },
+            {
+              "step": 83,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 0,
+              "active_kv": 84,
+              "total_kv": 84
+            },
+            {
+              "step": 84,
+              "token_id": 674,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 85,
+              "total_kv": 85
+            },
+            {
+              "step": 85,
+              "token_id": 1944,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 86,
+              "total_kv": 86
+            },
+            {
+              "step": 86,
+              "token_id": 13,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 87,
+              "total_kv": 87
+            },
+            {
+              "step": 87,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 0,
+              "active_kv": 88,
+              "total_kv": 88
+            },
+            {
+              "step": 88,
+              "token_id": 198,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 89,
+              "total_kv": 89
+            },
+            {
+              "step": 89,
+              "token_id": 464,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 90,
+              "total_kv": 90
+            },
+            {
+              "step": 90,
+              "token_id": 8876,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 91,
+              "total_kv": 91
+            },
+            {
+              "step": 91,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 92,
+              "total_kv": 92
+            },
+            {
+              "step": 92,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 93,
+              "total_kv": 93
+            },
+            {
+              "step": 93,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 94,
+              "total_kv": 94
+            },
+            {
+              "step": 94,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 95,
+              "total_kv": 95
+            },
+            {
+              "step": 95,
+              "token_id": 1464,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 96,
+              "total_kv": 96
+            },
+            {
+              "step": 96,
+              "token_id": 4762,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 97,
+              "total_kv": 97
+            },
+            {
+              "step": 97,
+              "token_id": 416,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 98,
+              "total_kv": 98
+            },
+            {
+              "step": 98,
+              "token_id": 543,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 99,
+              "total_kv": 99
+            },
+            {
+              "step": 99,
+              "token_id": 257,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 100,
+              "total_kv": 100
+            },
+            {
+              "step": 100,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 101,
+              "total_kv": 101
+            },
+            {
+              "step": 101,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 102,
+              "total_kv": 102
+            },
+            {
+              "step": 102,
+              "token_id": 257,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 103,
+              "total_kv": 103
+            },
+            {
+              "step": 103,
+              "token_id": 4901,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 104,
+              "total_kv": 104
+            },
+            {
+              "step": 104,
+              "token_id": 326,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 105,
+              "total_kv": 105
+            },
+            {
+              "step": 105,
+              "token_id": 257,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 106,
+              "total_kv": 106
+            },
+            {
+              "step": 106,
+              "token_id": 3161,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 107,
+              "total_kv": 107
+            },
+            {
+              "step": 107,
+              "token_id": 72,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 108,
+              "total_kv": 108
+            },
+            {
+              "step": 108,
+              "token_id": 3150,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 109,
+              "total_kv": 109
+            },
+            {
+              "step": 109,
+              "token_id": 389,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 110,
+              "total_kv": 110
+            },
+            {
+              "step": 110,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 0,
+              "active_kv": 111,
+              "total_kv": 111
+            },
+            {
+              "step": 111,
+              "token_id": 407,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 112,
+              "total_kv": 112
+            },
+            {
+              "step": 112,
+              "token_id": 284,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 113,
+              "total_kv": 113
+            },
+            {
+              "step": 113,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 114,
+              "total_kv": 114
+            },
+            {
+              "step": 114,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 115,
+              "total_kv": 115
+            },
+            {
+              "step": 115,
+              "token_id": 13,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 116,
+              "total_kv": 116
+            },
+            {
+              "step": 116,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 0,
+              "active_kv": 117,
+              "total_kv": 117
+            },
+            {
+              "step": 117,
+              "token_id": 198,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 118,
+              "total_kv": 118
+            },
+            {
+              "step": 118,
+              "token_id": 19093,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 119,
+              "total_kv": 119
+            },
+            {
+              "step": 119,
+              "token_id": 674,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 120,
+              "total_kv": 120
+            },
+            {
+              "step": 120,
+              "token_id": 2565,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 121,
+              "total_kv": 121
+            },
+            {
+              "step": 121,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 122,
+              "total_kv": 122
+            },
+            {
+              "step": 122,
+              "token_id": 1103,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 123,
+              "total_kv": 123
+            },
+            {
+              "step": 123,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 124,
+              "total_kv": 124
+            },
+            {
+              "step": 124,
+              "token_id": 543,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 125,
+              "total_kv": 125
+            },
+            {
+              "step": 125,
+              "token_id": 356,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 126,
+              "total_kv": 126
+            },
+            {
+              "step": 126,
+              "token_id": 743,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 127,
+              "total_kv": 127
+            },
+            {
+              "step": 127,
+              "token_id": 307,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 128,
+              "total_kv": 128
+            },
+            {
+              "step": 128,
+              "token_id": 1813,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 129,
+              "total_kv": 129
+            },
+            {
+              "step": 129,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 130,
+              "total_kv": 130
+            },
+            {
+              "step": 130,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 131,
+              "total_kv": 131
+            },
+            {
+              "step": 131,
+              "token_id": 644,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 132,
+              "total_kv": 132
+            },
+            {
+              "step": 132,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 133,
+              "total_kv": 133
+            },
+            {
+              "step": 133,
+              "token_id": 257,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 134,
+              "total_kv": 134
+            },
+            {
+              "step": 134,
+              "token_id": 845,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 135,
+              "total_kv": 135
+            },
+            {
+              "step": 135,
+              "token_id": 1049,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 136,
+              "total_kv": 136
+            },
+            {
+              "step": 136,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 137,
+              "total_kv": 137
+            },
+            {
+              "step": 137,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 138,
+              "total_kv": 138
+            },
+            {
+              "step": 138,
+              "token_id": 6881,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 139,
+              "total_kv": 139
+            },
+            {
+              "step": 139,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 140,
+              "total_kv": 140
+            },
+            {
+              "step": 140,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 0,
+              "active_kv": 141,
+              "total_kv": 141
+            },
+            {
+              "step": 141,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 142,
+              "total_kv": 142
+            },
+            {
+              "step": 142,
+              "token_id": 5563,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 143,
+              "total_kv": 143
+            },
+            {
+              "step": 143,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 144,
+              "total_kv": 144
+            },
+            {
+              "step": 144,
+              "token_id": 393,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 145,
+              "total_kv": 145
+            },
+            {
+              "step": 145,
+              "token_id": 329,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 146,
+              "total_kv": 146
+            },
+            {
+              "step": 146,
+              "token_id": 477,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 147,
+              "total_kv": 147
+            },
+            {
+              "step": 147,
+              "token_id": 326,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 148,
+              "total_kv": 148
+            },
+            {
+              "step": 148,
+              "token_id": 428,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 149,
+              "total_kv": 149
+            },
+            {
+              "step": 149,
+              "token_id": 966,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 150,
+              "total_kv": 150
+            },
+            {
+              "step": 150,
+              "token_id": 422,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 151,
+              "total_kv": 151
+            },
+            {
+              "step": 151,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 152,
+              "total_kv": 152
+            },
+            {
+              "step": 152,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 153,
+              "total_kv": 153
+            },
+            {
+              "step": 153,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 154,
+              "total_kv": 154
+            },
+            {
+              "step": 154,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 155,
+              "total_kv": 155
+            },
+            {
+              "step": 155,
+              "token_id": 2565,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 156,
+              "total_kv": 156
+            },
+            {
+              "step": 156,
+              "token_id": 1276,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 157,
+              "total_kv": 157
+            },
+            {
+              "step": 157,
+              "token_id": 307,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 158,
+              "total_kv": 158
+            },
+            {
+              "step": 158,
+              "token_id": 925,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 159,
+              "total_kv": 159
+            },
+            {
+              "step": 159,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 0,
+              "active_kv": 160,
+              "total_kv": 160
+            },
+            {
+              "step": 160,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 161,
+              "total_kv": 161
+            },
+            {
+              "step": 161,
+              "token_id": 1109,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 162,
+              "total_kv": 162
+            },
+            {
+              "step": 162,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 163,
+              "total_kv": 163
+            },
+            {
+              "step": 163,
+              "token_id": 2000,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 164,
+              "total_kv": 164
+            },
+            {
+              "step": 164,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 165,
+              "total_kv": 165
+            },
+            {
+              "step": 165,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 166,
+              "total_kv": 166
+            },
+            {
+              "step": 166,
+              "token_id": 326,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 167,
+              "total_kv": 167
+            },
+            {
+              "step": 167,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 168,
+              "total_kv": 168
+            },
+            {
+              "step": 168,
+              "token_id": 996,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 169,
+              "total_kv": 169
+            },
+            {
+              "step": 169,
+              "token_id": 379,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 170,
+              "total_kv": 170
+            },
+            {
+              "step": 170,
+              "token_id": 597,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 171,
+              "total_kv": 171
+            },
+            {
+              "step": 171,
+              "token_id": 1738,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 172,
+              "total_kv": 172
+            },
+            {
+              "step": 172,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 173,
+              "total_kv": 173
+            },
+            {
+              "step": 173,
+              "token_id": 284,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 174,
+              "total_kv": 174
+            }
+          ]
+        },
+        {
+          "prompt": "The law of causality, I believe, is a relic of a bygone age,",
+          "prompt_tokens": 18,
+          "decoded": "The law of causality, I believe, is a relic of a bygone age, of [STOP]  the case, and the great and the present day from an end of [STOP]  mind, which is a mere name, [STOP]  but he means that he cannot be a more vague without any other. [STOP] \nThis may be urged to be true in general [STOP]  a large part of the same thing, when the more familiar, the more or [STOP]  a certain particular, like all of the same sort of the word \"thing\" as a series, \"sensibilia\" in [STOP]  the particular sense-datum that the same sense are of the same as the other in [STOP]  the one of the other thing. [STOP] \nA law is possible, and which are in some moment, in which the case of [STOP]  view of a certain sense, is not in some given place [STOP]  the laws of the",
+          "peak_kv": 178,
+          "mean_kv": 89.5,
+          "final_kv": 178,
+          "stop_resets": 11,
+          "tok_per_sec": 245.15,
+          "distinct_2": 0.878,
+          "distinct_3": 0.986,
+          "kv_trace": null
+        },
+        {
+          "prompt": "Knowledge by acquaintance differs from knowledge by description in that",
+          "prompt_tokens": 11,
+          "decoded": "Knowledge by acquaintance differs from knowledge by description in that they are acquainted with [STOP]  acquaintance. [STOP] \nWhen I believe that of the object in the so [STOP]  my arm, I can be acquainted with my room, or [STOP]  acquaintance. [STOP] \nThere is a knowledge concerning the table with the table, of the table, and I am acquainted with my table which can be [STOP]  exist, so on, but I am acquainted with sense-data in this, as [STOP]  which I am acquainted. [STOP] \nThat is acquaintance with the table is my table exists is acquainted with the table is [STOP]  the table of see. [STOP] \nThus if my table is not the sense-data, [STOP]  but I am acquainted with it might not acquainted with my table, the table with which I am acquainted with in my table. [STOP] \nFor the sense-data which we have acquaintance",
+          "peak_kv": 171,
+          "mean_kv": 86.0,
+          "final_kv": 171,
+          "stop_resets": 12,
+          "tok_per_sec": 251.78,
+          "distinct_2": 0.667,
+          "distinct_3": 0.849,
+          "kv_trace": null
+        }
+      ]
+    },
+    "m_pulse": {
+      "arm": "m_pulse",
+      "param_count": 30044928,
+      "arch": {
+        "n_layer": 6,
+        "n_head": 6,
+        "n_embd": 384,
+        "block_size": 256,
+        "residual_gate": false,
+        "gate_lr_mult": 1.0,
+        "mask_anneal_steps": 0
+      },
+      "train_elapsed_sec": 65.79,
+      "final": {
+        "step": 1000,
+        "train_loss": 3.6296,
+        "val_full_loss": 4.3937,
+        "val_full_ppl": 80.94,
+        "val_content_loss": 4.6759,
+        "val_content_ppl": 107.33,
+        "anchor_probe_tokens": 10467,
+        "anchor_recall_loss": 4.0473,
+        "anchor_recall_ppl": 57.25,
+        "anchor_top10_pct": 64.44,
+        "router_accuracy_pct": null,
+        "router_balanced_acc_pct": null,
+        "router_grab_f1_pct": null,
+        "router_flow_f1_pct": null
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 10.8814,
+          "val_full_loss": 10.8814,
+          "val_full_ppl": 53178.61,
+          "val_content_loss": 10.8797,
+          "val_content_ppl": 53089.03,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 10.8936,
+          "anchor_recall_ppl": 53831.98,
+          "anchor_top10_pct": 0.0,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 100,
+          "train_loss": 7.5659,
+          "val_full_loss": 5.4016,
+          "val_full_ppl": 221.76,
+          "val_content_loss": 5.7297,
+          "val_content_ppl": 307.87,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.9852,
+          "anchor_recall_ppl": 146.23,
+          "anchor_top10_pct": 53.01,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 200,
+          "train_loss": 5.242,
+          "val_full_loss": 4.8644,
+          "val_full_ppl": 129.6,
+          "val_content_loss": 5.1635,
+          "val_content_ppl": 174.78,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.5213,
+          "anchor_recall_ppl": 91.95,
+          "anchor_top10_pct": 57.6,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 300,
+          "train_loss": 4.7333,
+          "val_full_loss": 4.6997,
+          "val_full_ppl": 109.91,
+          "val_content_loss": 4.9981,
+          "val_content_ppl": 148.14,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.3954,
+          "anchor_recall_ppl": 81.07,
+          "anchor_top10_pct": 59.21,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 400,
+          "train_loss": 4.446,
+          "val_full_loss": 4.5879,
+          "val_full_ppl": 98.28,
+          "val_content_loss": 4.8782,
+          "val_content_ppl": 131.4,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.3311,
+          "anchor_recall_ppl": 76.02,
+          "anchor_top10_pct": 59.43,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 500,
+          "train_loss": 4.2367,
+          "val_full_loss": 4.5182,
+          "val_full_ppl": 91.67,
+          "val_content_loss": 4.8093,
+          "val_content_ppl": 122.65,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.2076,
+          "anchor_recall_ppl": 67.2,
+          "anchor_top10_pct": 62.29,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 600,
+          "train_loss": 4.0178,
+          "val_full_loss": 4.4514,
+          "val_full_ppl": 85.75,
+          "val_content_loss": 4.7229,
+          "val_content_ppl": 112.49,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.0954,
+          "anchor_recall_ppl": 60.06,
+          "anchor_top10_pct": 62.92,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 700,
+          "train_loss": 3.894,
+          "val_full_loss": 4.4289,
+          "val_full_ppl": 83.84,
+          "val_content_loss": 4.7153,
+          "val_content_ppl": 111.64,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.123,
+          "anchor_recall_ppl": 61.74,
+          "anchor_top10_pct": 63.55,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 800,
+          "train_loss": 3.7877,
+          "val_full_loss": 4.4046,
+          "val_full_ppl": 81.83,
+          "val_content_loss": 4.6853,
+          "val_content_ppl": 108.35,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.0547,
+          "anchor_recall_ppl": 57.67,
+          "anchor_top10_pct": 63.73,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 900,
+          "train_loss": 3.6953,
+          "val_full_loss": 4.4016,
+          "val_full_ppl": 81.58,
+          "val_content_loss": 4.6863,
+          "val_content_ppl": 108.45,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.0755,
+          "anchor_recall_ppl": 58.88,
+          "anchor_top10_pct": 63.8,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        },
+        {
+          "step": 1000,
+          "train_loss": 3.6296,
+          "val_full_loss": 4.3937,
+          "val_full_ppl": 80.94,
+          "val_content_loss": 4.6759,
+          "val_content_ppl": 107.33,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.0473,
+          "anchor_recall_ppl": 57.25,
+          "anchor_top10_pct": 64.44,
+          "router_accuracy_pct": null,
+          "router_balanced_acc_pct": null,
+          "router_grab_f1_pct": null,
+          "router_flow_f1_pct": null
+        }
+      ],
+      "generation_summary": {
+        "avg_peak_kv": 28.67,
+        "avg_mean_kv": 13.13,
+        "avg_stop_resets": 11.0,
+        "avg_tok_per_sec": 234.4,
+        "avg_distinct_2": 0.847,
+        "avg_distinct_3": 0.944
+      },
+      "generations": [
+        {
+          "prompt": "Metaphysics, or the attempt to conceive the world as a whole",
+          "prompt_tokens": 14,
+          "decoded": "Metaphysics, or the attempt to conceive the world as a whole, [STOP]  but the space of physics have become the same; [STOP] \nAnd it is only in general, that the most of [STOP]  the other hand, an ideal, nor the world which they are not quite identical. [STOP] \nLet us suppose that images remain more or less of the whole, [STOP]  but the whole of which we can see, and the general idea is derived from [STOP]  the other, they therefore always occur in the same way as a causal law. [STOP] \nBut if there were many men, all such objects are more and less real than [STOP]  they may be seen by no means less real. [STOP] \nThe same thing is a certain difference between the sort of physical and physical world, and the laws which are [STOP]  only. [STOP] \nThe whole set of words of all such questions are different",
+          "peak_kv": 31,
+          "mean_kv": 12.97,
+          "final_kv": 23,
+          "stop_resets": 11,
+          "tok_per_sec": 236.73,
+          "distinct_2": 0.905,
+          "distinct_3": 0.98,
+          "kv_trace": [
+            {
+              "step": 0,
+              "token_id": 9171,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 1,
+              "total_kv": 1
+            },
+            {
+              "step": 1,
+              "token_id": 6570,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 2,
+              "total_kv": 2
+            },
+            {
+              "step": 2,
+              "token_id": 23154,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 3,
+              "total_kv": 3
+            },
+            {
+              "step": 3,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 4,
+              "total_kv": 4
+            },
+            {
+              "step": 4,
+              "token_id": 393,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 5,
+              "total_kv": 5
+            },
+            {
+              "step": 5,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 6,
+              "total_kv": 6
+            },
+            {
+              "step": 6,
+              "token_id": 2230,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 7,
+              "total_kv": 7
+            },
+            {
+              "step": 7,
+              "token_id": 284,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 8,
+              "total_kv": 8
+            },
+            {
+              "step": 8,
+              "token_id": 33669,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 9,
+              "total_kv": 9
+            },
+            {
+              "step": 9,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 10,
+              "total_kv": 10
+            },
+            {
+              "step": 10,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 11,
+              "total_kv": 11
+            },
+            {
+              "step": 11,
+              "token_id": 355,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 12,
+              "total_kv": 12
+            },
+            {
+              "step": 12,
+              "token_id": 257,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 13,
+              "total_kv": 13
+            },
+            {
+              "step": 13,
+              "token_id": 2187,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 14,
+              "total_kv": 14
+            },
+            {
+              "step": 14,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 15,
+              "total_kv": 15
+            },
+            {
+              "step": 15,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 1,
+              "active_kv": 0,
+              "total_kv": 1
+            },
+            {
+              "step": 16,
+              "token_id": 475,
+              "is_stop": false,
+              "compressed_kv": 1,
+              "active_kv": 1,
+              "total_kv": 2
+            },
+            {
+              "step": 17,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 1,
+              "active_kv": 2,
+              "total_kv": 3
+            },
+            {
+              "step": 18,
+              "token_id": 2272,
+              "is_stop": false,
+              "compressed_kv": 1,
+              "active_kv": 3,
+              "total_kv": 4
+            },
+            {
+              "step": 19,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 1,
+              "active_kv": 4,
+              "total_kv": 5
+            },
+            {
+              "step": 20,
+              "token_id": 11887,
+              "is_stop": false,
+              "compressed_kv": 1,
+              "active_kv": 5,
+              "total_kv": 6
+            },
+            {
+              "step": 21,
+              "token_id": 423,
+              "is_stop": false,
+              "compressed_kv": 1,
+              "active_kv": 6,
+              "total_kv": 7
+            },
+            {
+              "step": 22,
+              "token_id": 1716,
+              "is_stop": false,
+              "compressed_kv": 1,
+              "active_kv": 7,
+              "total_kv": 8
+            },
+            {
+              "step": 23,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 1,
+              "active_kv": 8,
+              "total_kv": 9
+            },
+            {
+              "step": 24,
+              "token_id": 976,
+              "is_stop": false,
+              "compressed_kv": 1,
+              "active_kv": 9,
+              "total_kv": 10
+            },
+            {
+              "step": 25,
+              "token_id": 26,
+              "is_stop": false,
+              "compressed_kv": 1,
+              "active_kv": 10,
+              "total_kv": 11
+            },
+            {
+              "step": 26,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 2,
+              "active_kv": 0,
+              "total_kv": 2
+            },
+            {
+              "step": 27,
+              "token_id": 198,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 1,
+              "total_kv": 3
+            },
+            {
+              "step": 28,
+              "token_id": 1870,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 2,
+              "total_kv": 4
+            },
+            {
+              "step": 29,
+              "token_id": 340,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 3,
+              "total_kv": 5
+            },
+            {
+              "step": 30,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 4,
+              "total_kv": 6
+            },
+            {
+              "step": 31,
+              "token_id": 691,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 5,
+              "total_kv": 7
+            },
+            {
+              "step": 32,
+              "token_id": 287,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 6,
+              "total_kv": 8
+            },
+            {
+              "step": 33,
+              "token_id": 2276,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 7,
+              "total_kv": 9
+            },
+            {
+              "step": 34,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 8,
+              "total_kv": 10
+            },
+            {
+              "step": 35,
+              "token_id": 326,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 9,
+              "total_kv": 11
+            },
+            {
+              "step": 36,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 10,
+              "total_kv": 12
+            },
+            {
+              "step": 37,
+              "token_id": 749,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 11,
+              "total_kv": 13
+            },
+            {
+              "step": 38,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 12,
+              "total_kv": 14
+            },
+            {
+              "step": 39,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 3,
+              "active_kv": 0,
+              "total_kv": 3
+            },
+            {
+              "step": 40,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 1,
+              "total_kv": 4
+            },
+            {
+              "step": 41,
+              "token_id": 584,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 2,
+              "total_kv": 5
+            },
+            {
+              "step": 42,
+              "token_id": 1021,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 3,
+              "total_kv": 6
+            },
+            {
+              "step": 43,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 4,
+              "total_kv": 7
+            },
+            {
+              "step": 44,
+              "token_id": 281,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 5,
+              "total_kv": 8
+            },
+            {
+              "step": 45,
+              "token_id": 7306,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 6,
+              "total_kv": 9
+            },
+            {
+              "step": 46,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 7,
+              "total_kv": 10
+            },
+            {
+              "step": 47,
+              "token_id": 4249,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 8,
+              "total_kv": 11
+            },
+            {
+              "step": 48,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 9,
+              "total_kv": 12
+            },
+            {
+              "step": 49,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 10,
+              "total_kv": 13
+            },
+            {
+              "step": 50,
+              "token_id": 543,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 11,
+              "total_kv": 14
+            },
+            {
+              "step": 51,
+              "token_id": 484,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 12,
+              "total_kv": 15
+            },
+            {
+              "step": 52,
+              "token_id": 389,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 13,
+              "total_kv": 16
+            },
+            {
+              "step": 53,
+              "token_id": 407,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 14,
+              "total_kv": 17
+            },
+            {
+              "step": 54,
+              "token_id": 2407,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 15,
+              "total_kv": 18
+            },
+            {
+              "step": 55,
+              "token_id": 10411,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 16,
+              "total_kv": 19
+            },
+            {
+              "step": 56,
+              "token_id": 13,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 17,
+              "total_kv": 20
+            },
+            {
+              "step": 57,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 4,
+              "active_kv": 0,
+              "total_kv": 4
+            },
+            {
+              "step": 58,
+              "token_id": 198,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 1,
+              "total_kv": 5
+            },
+            {
+              "step": 59,
+              "token_id": 5756,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 2,
+              "total_kv": 6
+            },
+            {
+              "step": 60,
+              "token_id": 514,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 3,
+              "total_kv": 7
+            },
+            {
+              "step": 61,
+              "token_id": 11691,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 4,
+              "total_kv": 8
+            },
+            {
+              "step": 62,
+              "token_id": 326,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 5,
+              "total_kv": 9
+            },
+            {
+              "step": 63,
+              "token_id": 4263,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 6,
+              "total_kv": 10
+            },
+            {
+              "step": 64,
+              "token_id": 3520,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 7,
+              "total_kv": 11
+            },
+            {
+              "step": 65,
+              "token_id": 517,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 8,
+              "total_kv": 12
+            },
+            {
+              "step": 66,
+              "token_id": 393,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 9,
+              "total_kv": 13
+            },
+            {
+              "step": 67,
+              "token_id": 1342,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 10,
+              "total_kv": 14
+            },
+            {
+              "step": 68,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 11,
+              "total_kv": 15
+            },
+            {
+              "step": 69,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 12,
+              "total_kv": 16
+            },
+            {
+              "step": 70,
+              "token_id": 2187,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 13,
+              "total_kv": 17
+            },
+            {
+              "step": 71,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 14,
+              "total_kv": 18
+            },
+            {
+              "step": 72,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 5,
+              "active_kv": 0,
+              "total_kv": 5
+            },
+            {
+              "step": 73,
+              "token_id": 475,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 1,
+              "total_kv": 6
+            },
+            {
+              "step": 74,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 2,
+              "total_kv": 7
+            },
+            {
+              "step": 75,
+              "token_id": 2187,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 3,
+              "total_kv": 8
+            },
+            {
+              "step": 76,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 4,
+              "total_kv": 9
+            },
+            {
+              "step": 77,
+              "token_id": 543,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 5,
+              "total_kv": 10
+            },
+            {
+              "step": 78,
+              "token_id": 356,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 6,
+              "total_kv": 11
+            },
+            {
+              "step": 79,
+              "token_id": 460,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 7,
+              "total_kv": 12
+            },
+            {
+              "step": 80,
+              "token_id": 766,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 8,
+              "total_kv": 13
+            },
+            {
+              "step": 81,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 9,
+              "total_kv": 14
+            },
+            {
+              "step": 82,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 10,
+              "total_kv": 15
+            },
+            {
+              "step": 83,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 11,
+              "total_kv": 16
+            },
+            {
+              "step": 84,
+              "token_id": 2276,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 12,
+              "total_kv": 17
+            },
+            {
+              "step": 85,
+              "token_id": 2126,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 13,
+              "total_kv": 18
+            },
+            {
+              "step": 86,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 14,
+              "total_kv": 19
+            },
+            {
+              "step": 87,
+              "token_id": 10944,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 15,
+              "total_kv": 20
+            },
+            {
+              "step": 88,
+              "token_id": 422,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 16,
+              "total_kv": 21
+            },
+            {
+              "step": 89,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 6,
+              "active_kv": 0,
+              "total_kv": 6
+            },
+            {
+              "step": 90,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 1,
+              "total_kv": 7
+            },
+            {
+              "step": 91,
+              "token_id": 584,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 2,
+              "total_kv": 8
+            },
+            {
+              "step": 92,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 3,
+              "total_kv": 9
+            },
+            {
+              "step": 93,
+              "token_id": 484,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 4,
+              "total_kv": 10
+            },
+            {
+              "step": 94,
+              "token_id": 4361,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 5,
+              "total_kv": 11
+            },
+            {
+              "step": 95,
+              "token_id": 1464,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 6,
+              "total_kv": 12
+            },
+            {
+              "step": 96,
+              "token_id": 3051,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 7,
+              "total_kv": 13
+            },
+            {
+              "step": 97,
+              "token_id": 287,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 8,
+              "total_kv": 14
+            },
+            {
+              "step": 98,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 9,
+              "total_kv": 15
+            },
+            {
+              "step": 99,
+              "token_id": 976,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 10,
+              "total_kv": 16
+            },
+            {
+              "step": 100,
+              "token_id": 835,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 11,
+              "total_kv": 17
+            },
+            {
+              "step": 101,
+              "token_id": 355,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 12,
+              "total_kv": 18
+            },
+            {
+              "step": 102,
+              "token_id": 257,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 13,
+              "total_kv": 19
+            },
+            {
+              "step": 103,
+              "token_id": 26558,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 14,
+              "total_kv": 20
+            },
+            {
+              "step": 104,
+              "token_id": 1099,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 15,
+              "total_kv": 21
+            },
+            {
+              "step": 105,
+              "token_id": 13,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 16,
+              "total_kv": 22
+            },
+            {
+              "step": 106,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 7,
+              "active_kv": 0,
+              "total_kv": 7
+            },
+            {
+              "step": 107,
+              "token_id": 198,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 1,
+              "total_kv": 8
+            },
+            {
+              "step": 108,
+              "token_id": 1537,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 2,
+              "total_kv": 9
+            },
+            {
+              "step": 109,
+              "token_id": 611,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 3,
+              "total_kv": 10
+            },
+            {
+              "step": 110,
+              "token_id": 612,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 4,
+              "total_kv": 11
+            },
+            {
+              "step": 111,
+              "token_id": 547,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 5,
+              "total_kv": 12
+            },
+            {
+              "step": 112,
+              "token_id": 867,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 6,
+              "total_kv": 13
+            },
+            {
+              "step": 113,
+              "token_id": 1450,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 7,
+              "total_kv": 14
+            },
+            {
+              "step": 114,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 8,
+              "total_kv": 15
+            },
+            {
+              "step": 115,
+              "token_id": 477,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 9,
+              "total_kv": 16
+            },
+            {
+              "step": 116,
+              "token_id": 884,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 10,
+              "total_kv": 17
+            },
+            {
+              "step": 117,
+              "token_id": 5563,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 11,
+              "total_kv": 18
+            },
+            {
+              "step": 118,
+              "token_id": 389,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 12,
+              "total_kv": 19
+            },
+            {
+              "step": 119,
+              "token_id": 517,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 13,
+              "total_kv": 20
+            },
+            {
+              "step": 120,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 14,
+              "total_kv": 21
+            },
+            {
+              "step": 121,
+              "token_id": 1342,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 15,
+              "total_kv": 22
+            },
+            {
+              "step": 122,
+              "token_id": 1103,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 16,
+              "total_kv": 23
+            },
+            {
+              "step": 123,
+              "token_id": 621,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 17,
+              "total_kv": 24
+            },
+            {
+              "step": 124,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 8,
+              "active_kv": 0,
+              "total_kv": 8
+            },
+            {
+              "step": 125,
+              "token_id": 484,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 1,
+              "total_kv": 9
+            },
+            {
+              "step": 126,
+              "token_id": 743,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 2,
+              "total_kv": 10
+            },
+            {
+              "step": 127,
+              "token_id": 307,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 3,
+              "total_kv": 11
+            },
+            {
+              "step": 128,
+              "token_id": 1775,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 4,
+              "total_kv": 12
+            },
+            {
+              "step": 129,
+              "token_id": 416,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 5,
+              "total_kv": 13
+            },
+            {
+              "step": 130,
+              "token_id": 645,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 6,
+              "total_kv": 14
+            },
+            {
+              "step": 131,
+              "token_id": 1724,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 7,
+              "total_kv": 15
+            },
+            {
+              "step": 132,
+              "token_id": 1342,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 8,
+              "total_kv": 16
+            },
+            {
+              "step": 133,
+              "token_id": 1103,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 9,
+              "total_kv": 17
+            },
+            {
+              "step": 134,
+              "token_id": 13,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 10,
+              "total_kv": 18
+            },
+            {
+              "step": 135,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 9,
+              "active_kv": 0,
+              "total_kv": 9
+            },
+            {
+              "step": 136,
+              "token_id": 198,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 1,
+              "total_kv": 10
+            },
+            {
+              "step": 137,
+              "token_id": 464,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 2,
+              "total_kv": 11
+            },
+            {
+              "step": 138,
+              "token_id": 976,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 3,
+              "total_kv": 12
+            },
+            {
+              "step": 139,
+              "token_id": 1517,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 4,
+              "total_kv": 13
+            },
+            {
+              "step": 140,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 5,
+              "total_kv": 14
+            },
+            {
+              "step": 141,
+              "token_id": 257,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 6,
+              "total_kv": 15
+            },
+            {
+              "step": 142,
+              "token_id": 1728,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 7,
+              "total_kv": 16
+            },
+            {
+              "step": 143,
+              "token_id": 3580,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 8,
+              "total_kv": 17
+            },
+            {
+              "step": 144,
+              "token_id": 1022,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 9,
+              "total_kv": 18
+            },
+            {
+              "step": 145,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 10,
+              "total_kv": 19
+            },
+            {
+              "step": 146,
+              "token_id": 3297,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 11,
+              "total_kv": 20
+            },
+            {
+              "step": 147,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 12,
+              "total_kv": 21
+            },
+            {
+              "step": 148,
+              "token_id": 3518,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 13,
+              "total_kv": 22
+            },
+            {
+              "step": 149,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 14,
+              "total_kv": 23
+            },
+            {
+              "step": 150,
+              "token_id": 3518,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 15,
+              "total_kv": 24
+            },
+            {
+              "step": 151,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 16,
+              "total_kv": 25
+            },
+            {
+              "step": 152,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 17,
+              "total_kv": 26
+            },
+            {
+              "step": 153,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 18,
+              "total_kv": 27
+            },
+            {
+              "step": 154,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 19,
+              "total_kv": 28
+            },
+            {
+              "step": 155,
+              "token_id": 3657,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 20,
+              "total_kv": 29
+            },
+            {
+              "step": 156,
+              "token_id": 543,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 21,
+              "total_kv": 30
+            },
+            {
+              "step": 157,
+              "token_id": 389,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 22,
+              "total_kv": 31
+            },
+            {
+              "step": 158,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 10,
+              "active_kv": 0,
+              "total_kv": 10
+            },
+            {
+              "step": 159,
+              "token_id": 691,
+              "is_stop": false,
+              "compressed_kv": 10,
+              "active_kv": 1,
+              "total_kv": 11
+            },
+            {
+              "step": 160,
+              "token_id": 13,
+              "is_stop": false,
+              "compressed_kv": 10,
+              "active_kv": 2,
+              "total_kv": 12
+            },
+            {
+              "step": 161,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 11,
+              "active_kv": 0,
+              "total_kv": 11
+            },
+            {
+              "step": 162,
+              "token_id": 198,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 1,
+              "total_kv": 12
+            },
+            {
+              "step": 163,
+              "token_id": 464,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 2,
+              "total_kv": 13
+            },
+            {
+              "step": 164,
+              "token_id": 2187,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 3,
+              "total_kv": 14
+            },
+            {
+              "step": 165,
+              "token_id": 900,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 4,
+              "total_kv": 15
+            },
+            {
+              "step": 166,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 5,
+              "total_kv": 16
+            },
+            {
+              "step": 167,
+              "token_id": 2456,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 6,
+              "total_kv": 17
+            },
+            {
+              "step": 168,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 7,
+              "total_kv": 18
+            },
+            {
+              "step": 169,
+              "token_id": 477,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 8,
+              "total_kv": 19
+            },
+            {
+              "step": 170,
+              "token_id": 884,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 9,
+              "total_kv": 20
+            },
+            {
+              "step": 171,
+              "token_id": 2683,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 10,
+              "total_kv": 21
+            },
+            {
+              "step": 172,
+              "token_id": 389,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 11,
+              "total_kv": 22
+            },
+            {
+              "step": 173,
+              "token_id": 1180,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 12,
+              "total_kv": 23
+            }
+          ]
+        },
+        {
+          "prompt": "The law of causality, I believe, is a relic of a bygone age,",
+          "prompt_tokens": 18,
+          "decoded": "The law of causality, I believe, is a relic of a bygone age, of [STOP]  the history of the world, and the most the world itself is not a very great difficulty. [STOP] \nIn order to begin with the world of animals, we cannot [STOP]  observe, and may be regarded as part of the world as a rule, [STOP]  but its desires and the world, and the whole world cannot be regarded as much of a view of space. [STOP] \n\"The world of the world of the world is a good, and the nature of [STOP]  logic, and the knowledge that the belief has been taken as many and their being true. [STOP] \nIn this way the world of thought is a good, and of course possible reason [STOP]  for their general observation, we have to find what others must [STOP]  not be able to take any account of the world which we mean by [STOP]  the",
+          "peak_kv": 26,
+          "mean_kv": 12.95,
+          "final_kv": 11,
+          "stop_resets": 10,
+          "tok_per_sec": 230.94,
+          "distinct_2": 0.765,
+          "distinct_3": 0.885,
+          "kv_trace": null
+        },
+        {
+          "prompt": "Knowledge by acquaintance differs from knowledge by description in that",
+          "prompt_tokens": 11,
+          "decoded": "Knowledge by acquaintance differs from knowledge by description in that they are in [STOP]  the proposition 'the author of Waverley'. [STOP] \nThis relation is to an occurrence of \"real\" and \"real\" which is [STOP]  a sensation. [STOP] \nIf we see that the colour is so-and-so, we have a knowledge of [STOP]  which the colour can be known. [STOP] \nThe question whether \"the so-and-so\" is, as this phrase, is not quite simple, [STOP]  but not the past. [STOP] \nIt follows that if any colour is to be the object of [STOP]  something which we have acquainted. [STOP] \nIt seems to be observed that the relation 'in' is a description or of [STOP]  the denotation of a word or a constituent. [STOP] \nA man who is merely a relation of a person's body will make",
+          "peak_kv": 29,
+          "mean_kv": 13.46,
+          "final_kv": 27,
+          "stop_resets": 12,
+          "tok_per_sec": 235.53,
+          "distinct_2": 0.871,
+          "distinct_3": 0.966,
+          "kv_trace": null
+        }
+      ]
+    },
+    "spot_flow": {
+      "arm": "spot_flow",
+      "param_count": 31821318,
+      "arch": {
+        "n_layer": 6,
+        "n_head": 6,
+        "n_embd": 384,
+        "block_size": 256,
+        "residual_gate": false,
+        "gate_lr_mult": 1.0,
+        "mask_anneal_steps": 0
+      },
+      "train_elapsed_sec": 77.03,
+      "final": {
+        "step": 1000,
+        "train_loss": 3.7303,
+        "val_full_loss": 4.4453,
+        "val_full_ppl": 85.23,
+        "val_content_loss": 4.7361,
+        "val_content_ppl": 113.99,
+        "anchor_probe_tokens": 10467,
+        "anchor_recall_loss": 4.0769,
+        "anchor_recall_ppl": 58.96,
+        "anchor_top10_pct": 64.34,
+        "router_accuracy_pct": 97.55,
+        "router_balanced_acc_pct": 97.55,
+        "router_grab_f1_pct": 98.18,
+        "router_flow_f1_pct": 96.29
+      },
+      "history": [
+        {
+          "step": 0,
+          "train_loss": 10.8681,
+          "val_full_loss": 10.8681,
+          "val_full_ppl": 52473.21,
+          "val_content_loss": 10.8618,
+          "val_content_ppl": 52143.72,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 10.8389,
+          "anchor_recall_ppl": 50966.21,
+          "anchor_top10_pct": 0.0,
+          "router_accuracy_pct": 54.72,
+          "router_balanced_acc_pct": 49.95,
+          "router_grab_f1_pct": 65.47,
+          "router_flow_f1_pct": 34.28
+        },
+        {
+          "step": 100,
+          "train_loss": 7.6097,
+          "val_full_loss": 5.4918,
+          "val_full_ppl": 242.7,
+          "val_content_loss": 5.8233,
+          "val_content_ppl": 338.09,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 5.0023,
+          "anchor_recall_ppl": 148.75,
+          "anchor_top10_pct": 51.92,
+          "router_accuracy_pct": 94.96,
+          "router_balanced_acc_pct": 92.96,
+          "router_grab_f1_pct": 96.35,
+          "router_flow_f1_pct": 91.84
+        },
+        {
+          "step": 200,
+          "train_loss": 5.3166,
+          "val_full_loss": 4.9346,
+          "val_full_ppl": 139.02,
+          "val_content_loss": 5.2375,
+          "val_content_ppl": 188.2,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.6078,
+          "anchor_recall_ppl": 100.27,
+          "anchor_top10_pct": 55.83,
+          "router_accuracy_pct": 96.64,
+          "router_balanced_acc_pct": 95.62,
+          "router_grab_f1_pct": 97.53,
+          "router_flow_f1_pct": 94.72
+        },
+        {
+          "step": 300,
+          "train_loss": 4.8175,
+          "val_full_loss": 4.7527,
+          "val_full_ppl": 115.9,
+          "val_content_loss": 5.0547,
+          "val_content_ppl": 156.75,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.4375,
+          "anchor_recall_ppl": 84.57,
+          "anchor_top10_pct": 58.84,
+          "router_accuracy_pct": 96.95,
+          "router_balanced_acc_pct": 96.74,
+          "router_grab_f1_pct": 97.73,
+          "router_flow_f1_pct": 95.35
+        },
+        {
+          "step": 400,
+          "train_loss": 4.5265,
+          "val_full_loss": 4.6358,
+          "val_full_ppl": 103.11,
+          "val_content_loss": 4.9357,
+          "val_content_ppl": 139.16,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.3579,
+          "anchor_recall_ppl": 78.09,
+          "anchor_top10_pct": 59.1,
+          "router_accuracy_pct": 97.53,
+          "router_balanced_acc_pct": 97.22,
+          "router_grab_f1_pct": 98.16,
+          "router_flow_f1_pct": 96.2
+        },
+        {
+          "step": 500,
+          "train_loss": 4.317,
+          "val_full_loss": 4.573,
+          "val_full_ppl": 96.84,
+          "val_content_loss": 4.8756,
+          "val_content_ppl": 131.05,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.2833,
+          "anchor_recall_ppl": 72.48,
+          "anchor_top10_pct": 61.36,
+          "router_accuracy_pct": 97.49,
+          "router_balanced_acc_pct": 97.37,
+          "router_grab_f1_pct": 98.13,
+          "router_flow_f1_pct": 96.17
+        },
+        {
+          "step": 600,
+          "train_loss": 4.1093,
+          "val_full_loss": 4.4987,
+          "val_full_ppl": 89.9,
+          "val_content_loss": 4.7818,
+          "val_content_ppl": 119.31,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.1658,
+          "anchor_recall_ppl": 64.45,
+          "anchor_top10_pct": 62.48,
+          "router_accuracy_pct": 98.02,
+          "router_balanced_acc_pct": 97.62,
+          "router_grab_f1_pct": 98.53,
+          "router_flow_f1_pct": 96.94
+        },
+        {
+          "step": 700,
+          "train_loss": 3.986,
+          "val_full_loss": 4.477,
+          "val_full_ppl": 87.97,
+          "val_content_loss": 4.7695,
+          "val_content_ppl": 117.86,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.1636,
+          "anchor_recall_ppl": 64.31,
+          "anchor_top10_pct": 62.62,
+          "router_accuracy_pct": 98.03,
+          "router_balanced_acc_pct": 97.76,
+          "router_grab_f1_pct": 98.54,
+          "router_flow_f1_pct": 96.98
+        },
+        {
+          "step": 800,
+          "train_loss": 3.8843,
+          "val_full_loss": 4.4572,
+          "val_full_ppl": 86.25,
+          "val_content_loss": 4.7472,
+          "val_content_ppl": 115.27,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.1172,
+          "anchor_recall_ppl": 61.38,
+          "anchor_top10_pct": 63.26,
+          "router_accuracy_pct": 97.91,
+          "router_balanced_acc_pct": 97.68,
+          "router_grab_f1_pct": 98.45,
+          "router_flow_f1_pct": 96.8
+        },
+        {
+          "step": 900,
+          "train_loss": 3.7978,
+          "val_full_loss": 4.4481,
+          "val_full_ppl": 85.46,
+          "val_content_loss": 4.7399,
+          "val_content_ppl": 114.42,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.0899,
+          "anchor_recall_ppl": 59.74,
+          "anchor_top10_pct": 63.48,
+          "router_accuracy_pct": 97.56,
+          "router_balanced_acc_pct": 97.56,
+          "router_grab_f1_pct": 98.18,
+          "router_flow_f1_pct": 96.3
+        },
+        {
+          "step": 1000,
+          "train_loss": 3.7303,
+          "val_full_loss": 4.4453,
+          "val_full_ppl": 85.23,
+          "val_content_loss": 4.7361,
+          "val_content_ppl": 113.99,
+          "anchor_probe_tokens": 10467,
+          "anchor_recall_loss": 4.0769,
+          "anchor_recall_ppl": 58.96,
+          "anchor_top10_pct": 64.34,
+          "router_accuracy_pct": 97.55,
+          "router_balanced_acc_pct": 97.55,
+          "router_grab_f1_pct": 98.18,
+          "router_flow_f1_pct": 96.29
+        }
+      ],
+      "generation_summary": {
+        "avg_peak_kv": 27.33,
+        "avg_mean_kv": 13.08,
+        "avg_stop_resets": 11.67,
+        "avg_tok_per_sec": 213.48,
+        "avg_distinct_2": 0.841,
+        "avg_distinct_3": 0.961
+      },
+      "generations": [
+        {
+          "prompt": "Metaphysics, or the attempt to conceive the world as a whole",
+          "prompt_tokens": 14,
+          "decoded": "Metaphysics, or the attempt to conceive the world as a whole system of [STOP]  the world. [STOP] \nand the fact that his actions are in the greatest set of facts, which is [STOP]  less precise than the other hand, it is only known to be. [STOP] \nWhen the table are known, we are dealing with the sun, it will rise to have been [STOP]  and that it is the light, and the particular to which the whole world has been [STOP]  the world of desire, which is the whole of the nature of [STOP]  the past, or in many cases, the actual world which is called [STOP]  real, and not only to be true. [STOP] \nIn the first lecture it is this that the problem of a certain sort is [STOP]  rather than any one of the laws of the world. [STOP] \nThat is, however, at least at any rate, the",
+          "peak_kv": 25,
+          "mean_kv": 12.94,
+          "final_kv": 24,
+          "stop_resets": 11,
+          "tok_per_sec": 215.6,
+          "distinct_2": 0.858,
+          "distinct_3": 0.973,
+          "kv_trace": [
+            {
+              "step": 0,
+              "token_id": 9171,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 1,
+              "total_kv": 1
+            },
+            {
+              "step": 1,
+              "token_id": 6570,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 2,
+              "total_kv": 2
+            },
+            {
+              "step": 2,
+              "token_id": 23154,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 3,
+              "total_kv": 3
+            },
+            {
+              "step": 3,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 4,
+              "total_kv": 4
+            },
+            {
+              "step": 4,
+              "token_id": 393,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 5,
+              "total_kv": 5
+            },
+            {
+              "step": 5,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 6,
+              "total_kv": 6
+            },
+            {
+              "step": 6,
+              "token_id": 2230,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 7,
+              "total_kv": 7
+            },
+            {
+              "step": 7,
+              "token_id": 284,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 8,
+              "total_kv": 8
+            },
+            {
+              "step": 8,
+              "token_id": 33669,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 9,
+              "total_kv": 9
+            },
+            {
+              "step": 9,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 10,
+              "total_kv": 10
+            },
+            {
+              "step": 10,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 11,
+              "total_kv": 11
+            },
+            {
+              "step": 11,
+              "token_id": 355,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 12,
+              "total_kv": 12
+            },
+            {
+              "step": 12,
+              "token_id": 257,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 13,
+              "total_kv": 13
+            },
+            {
+              "step": 13,
+              "token_id": 2187,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 14,
+              "total_kv": 14
+            },
+            {
+              "step": 14,
+              "token_id": 1080,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 15,
+              "total_kv": 15
+            },
+            {
+              "step": 15,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 0,
+              "active_kv": 16,
+              "total_kv": 16
+            },
+            {
+              "step": 16,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 1,
+              "active_kv": 0,
+              "total_kv": 1
+            },
+            {
+              "step": 17,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 1,
+              "active_kv": 1,
+              "total_kv": 2
+            },
+            {
+              "step": 18,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 1,
+              "active_kv": 2,
+              "total_kv": 3
+            },
+            {
+              "step": 19,
+              "token_id": 13,
+              "is_stop": false,
+              "compressed_kv": 1,
+              "active_kv": 3,
+              "total_kv": 4
+            },
+            {
+              "step": 20,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 2,
+              "active_kv": 0,
+              "total_kv": 2
+            },
+            {
+              "step": 21,
+              "token_id": 198,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 1,
+              "total_kv": 3
+            },
+            {
+              "step": 22,
+              "token_id": 392,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 2,
+              "total_kv": 4
+            },
+            {
+              "step": 23,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 3,
+              "total_kv": 5
+            },
+            {
+              "step": 24,
+              "token_id": 1109,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 4,
+              "total_kv": 6
+            },
+            {
+              "step": 25,
+              "token_id": 326,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 5,
+              "total_kv": 7
+            },
+            {
+              "step": 26,
+              "token_id": 465,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 6,
+              "total_kv": 8
+            },
+            {
+              "step": 27,
+              "token_id": 4028,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 7,
+              "total_kv": 9
+            },
+            {
+              "step": 28,
+              "token_id": 389,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 8,
+              "total_kv": 10
+            },
+            {
+              "step": 29,
+              "token_id": 287,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 9,
+              "total_kv": 11
+            },
+            {
+              "step": 30,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 10,
+              "total_kv": 12
+            },
+            {
+              "step": 31,
+              "token_id": 6000,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 11,
+              "total_kv": 13
+            },
+            {
+              "step": 32,
+              "token_id": 900,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 12,
+              "total_kv": 14
+            },
+            {
+              "step": 33,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 13,
+              "total_kv": 15
+            },
+            {
+              "step": 34,
+              "token_id": 6419,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 14,
+              "total_kv": 16
+            },
+            {
+              "step": 35,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 15,
+              "total_kv": 17
+            },
+            {
+              "step": 36,
+              "token_id": 543,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 16,
+              "total_kv": 18
+            },
+            {
+              "step": 37,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 2,
+              "active_kv": 17,
+              "total_kv": 19
+            },
+            {
+              "step": 38,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 3,
+              "active_kv": 0,
+              "total_kv": 3
+            },
+            {
+              "step": 39,
+              "token_id": 1342,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 1,
+              "total_kv": 4
+            },
+            {
+              "step": 40,
+              "token_id": 7141,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 2,
+              "total_kv": 5
+            },
+            {
+              "step": 41,
+              "token_id": 621,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 3,
+              "total_kv": 6
+            },
+            {
+              "step": 42,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 4,
+              "total_kv": 7
+            },
+            {
+              "step": 43,
+              "token_id": 584,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 5,
+              "total_kv": 8
+            },
+            {
+              "step": 44,
+              "token_id": 1021,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 6,
+              "total_kv": 9
+            },
+            {
+              "step": 45,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 7,
+              "total_kv": 10
+            },
+            {
+              "step": 46,
+              "token_id": 340,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 8,
+              "total_kv": 11
+            },
+            {
+              "step": 47,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 9,
+              "total_kv": 12
+            },
+            {
+              "step": 48,
+              "token_id": 691,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 10,
+              "total_kv": 13
+            },
+            {
+              "step": 49,
+              "token_id": 1900,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 11,
+              "total_kv": 14
+            },
+            {
+              "step": 50,
+              "token_id": 284,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 12,
+              "total_kv": 15
+            },
+            {
+              "step": 51,
+              "token_id": 307,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 13,
+              "total_kv": 16
+            },
+            {
+              "step": 52,
+              "token_id": 13,
+              "is_stop": false,
+              "compressed_kv": 3,
+              "active_kv": 14,
+              "total_kv": 17
+            },
+            {
+              "step": 53,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 4,
+              "active_kv": 0,
+              "total_kv": 4
+            },
+            {
+              "step": 54,
+              "token_id": 198,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 1,
+              "total_kv": 5
+            },
+            {
+              "step": 55,
+              "token_id": 2215,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 2,
+              "total_kv": 6
+            },
+            {
+              "step": 56,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 3,
+              "total_kv": 7
+            },
+            {
+              "step": 57,
+              "token_id": 3084,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 4,
+              "total_kv": 8
+            },
+            {
+              "step": 58,
+              "token_id": 389,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 5,
+              "total_kv": 9
+            },
+            {
+              "step": 59,
+              "token_id": 1900,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 6,
+              "total_kv": 10
+            },
+            {
+              "step": 60,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 7,
+              "total_kv": 11
+            },
+            {
+              "step": 61,
+              "token_id": 356,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 8,
+              "total_kv": 12
+            },
+            {
+              "step": 62,
+              "token_id": 389,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 9,
+              "total_kv": 13
+            },
+            {
+              "step": 63,
+              "token_id": 7219,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 10,
+              "total_kv": 14
+            },
+            {
+              "step": 64,
+              "token_id": 351,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 11,
+              "total_kv": 15
+            },
+            {
+              "step": 65,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 12,
+              "total_kv": 16
+            },
+            {
+              "step": 66,
+              "token_id": 4252,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 13,
+              "total_kv": 17
+            },
+            {
+              "step": 67,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 14,
+              "total_kv": 18
+            },
+            {
+              "step": 68,
+              "token_id": 340,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 15,
+              "total_kv": 19
+            },
+            {
+              "step": 69,
+              "token_id": 481,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 16,
+              "total_kv": 20
+            },
+            {
+              "step": 70,
+              "token_id": 4485,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 17,
+              "total_kv": 21
+            },
+            {
+              "step": 71,
+              "token_id": 284,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 18,
+              "total_kv": 22
+            },
+            {
+              "step": 72,
+              "token_id": 423,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 19,
+              "total_kv": 23
+            },
+            {
+              "step": 73,
+              "token_id": 587,
+              "is_stop": false,
+              "compressed_kv": 4,
+              "active_kv": 20,
+              "total_kv": 24
+            },
+            {
+              "step": 74,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 5,
+              "active_kv": 0,
+              "total_kv": 5
+            },
+            {
+              "step": 75,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 1,
+              "total_kv": 6
+            },
+            {
+              "step": 76,
+              "token_id": 326,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 2,
+              "total_kv": 7
+            },
+            {
+              "step": 77,
+              "token_id": 340,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 3,
+              "total_kv": 8
+            },
+            {
+              "step": 78,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 4,
+              "total_kv": 9
+            },
+            {
+              "step": 79,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 5,
+              "total_kv": 10
+            },
+            {
+              "step": 80,
+              "token_id": 1657,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 6,
+              "total_kv": 11
+            },
+            {
+              "step": 81,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 7,
+              "total_kv": 12
+            },
+            {
+              "step": 82,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 8,
+              "total_kv": 13
+            },
+            {
+              "step": 83,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 9,
+              "total_kv": 14
+            },
+            {
+              "step": 84,
+              "token_id": 1948,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 10,
+              "total_kv": 15
+            },
+            {
+              "step": 85,
+              "token_id": 284,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 11,
+              "total_kv": 16
+            },
+            {
+              "step": 86,
+              "token_id": 543,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 12,
+              "total_kv": 17
+            },
+            {
+              "step": 87,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 13,
+              "total_kv": 18
+            },
+            {
+              "step": 88,
+              "token_id": 2187,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 14,
+              "total_kv": 19
+            },
+            {
+              "step": 89,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 15,
+              "total_kv": 20
+            },
+            {
+              "step": 90,
+              "token_id": 468,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 16,
+              "total_kv": 21
+            },
+            {
+              "step": 91,
+              "token_id": 587,
+              "is_stop": false,
+              "compressed_kv": 5,
+              "active_kv": 17,
+              "total_kv": 22
+            },
+            {
+              "step": 92,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 6,
+              "active_kv": 0,
+              "total_kv": 6
+            },
+            {
+              "step": 93,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 1,
+              "total_kv": 7
+            },
+            {
+              "step": 94,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 2,
+              "total_kv": 8
+            },
+            {
+              "step": 95,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 3,
+              "total_kv": 9
+            },
+            {
+              "step": 96,
+              "token_id": 6227,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 4,
+              "total_kv": 10
+            },
+            {
+              "step": 97,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 5,
+              "total_kv": 11
+            },
+            {
+              "step": 98,
+              "token_id": 543,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 6,
+              "total_kv": 12
+            },
+            {
+              "step": 99,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 7,
+              "total_kv": 13
+            },
+            {
+              "step": 100,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 8,
+              "total_kv": 14
+            },
+            {
+              "step": 101,
+              "token_id": 2187,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 9,
+              "total_kv": 15
+            },
+            {
+              "step": 102,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 10,
+              "total_kv": 16
+            },
+            {
+              "step": 103,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 11,
+              "total_kv": 17
+            },
+            {
+              "step": 104,
+              "token_id": 3450,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 12,
+              "total_kv": 18
+            },
+            {
+              "step": 105,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 6,
+              "active_kv": 13,
+              "total_kv": 19
+            },
+            {
+              "step": 106,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 7,
+              "active_kv": 0,
+              "total_kv": 7
+            },
+            {
+              "step": 107,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 1,
+              "total_kv": 8
+            },
+            {
+              "step": 108,
+              "token_id": 1613,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 2,
+              "total_kv": 9
+            },
+            {
+              "step": 109,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 3,
+              "total_kv": 10
+            },
+            {
+              "step": 110,
+              "token_id": 393,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 4,
+              "total_kv": 11
+            },
+            {
+              "step": 111,
+              "token_id": 287,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 5,
+              "total_kv": 12
+            },
+            {
+              "step": 112,
+              "token_id": 867,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 6,
+              "total_kv": 13
+            },
+            {
+              "step": 113,
+              "token_id": 2663,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 7,
+              "total_kv": 14
+            },
+            {
+              "step": 114,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 8,
+              "total_kv": 15
+            },
+            {
+              "step": 115,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 9,
+              "total_kv": 16
+            },
+            {
+              "step": 116,
+              "token_id": 4036,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 10,
+              "total_kv": 17
+            },
+            {
+              "step": 117,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 11,
+              "total_kv": 18
+            },
+            {
+              "step": 118,
+              "token_id": 543,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 12,
+              "total_kv": 19
+            },
+            {
+              "step": 119,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 13,
+              "total_kv": 20
+            },
+            {
+              "step": 120,
+              "token_id": 1444,
+              "is_stop": false,
+              "compressed_kv": 7,
+              "active_kv": 14,
+              "total_kv": 21
+            },
+            {
+              "step": 121,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 8,
+              "active_kv": 0,
+              "total_kv": 8
+            },
+            {
+              "step": 122,
+              "token_id": 1103,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 1,
+              "total_kv": 9
+            },
+            {
+              "step": 123,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 2,
+              "total_kv": 10
+            },
+            {
+              "step": 124,
+              "token_id": 290,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 3,
+              "total_kv": 11
+            },
+            {
+              "step": 125,
+              "token_id": 407,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 4,
+              "total_kv": 12
+            },
+            {
+              "step": 126,
+              "token_id": 691,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 5,
+              "total_kv": 13
+            },
+            {
+              "step": 127,
+              "token_id": 284,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 6,
+              "total_kv": 14
+            },
+            {
+              "step": 128,
+              "token_id": 307,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 7,
+              "total_kv": 15
+            },
+            {
+              "step": 129,
+              "token_id": 2081,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 8,
+              "total_kv": 16
+            },
+            {
+              "step": 130,
+              "token_id": 13,
+              "is_stop": false,
+              "compressed_kv": 8,
+              "active_kv": 9,
+              "total_kv": 17
+            },
+            {
+              "step": 131,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 9,
+              "active_kv": 0,
+              "total_kv": 9
+            },
+            {
+              "step": 132,
+              "token_id": 198,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 1,
+              "total_kv": 10
+            },
+            {
+              "step": 133,
+              "token_id": 818,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 2,
+              "total_kv": 11
+            },
+            {
+              "step": 134,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 3,
+              "total_kv": 12
+            },
+            {
+              "step": 135,
+              "token_id": 717,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 4,
+              "total_kv": 13
+            },
+            {
+              "step": 136,
+              "token_id": 19143,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 5,
+              "total_kv": 14
+            },
+            {
+              "step": 137,
+              "token_id": 340,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 6,
+              "total_kv": 15
+            },
+            {
+              "step": 138,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 7,
+              "total_kv": 16
+            },
+            {
+              "step": 139,
+              "token_id": 428,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 8,
+              "total_kv": 17
+            },
+            {
+              "step": 140,
+              "token_id": 326,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 9,
+              "total_kv": 18
+            },
+            {
+              "step": 141,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 10,
+              "total_kv": 19
+            },
+            {
+              "step": 142,
+              "token_id": 1917,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 11,
+              "total_kv": 20
+            },
+            {
+              "step": 143,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 12,
+              "total_kv": 21
+            },
+            {
+              "step": 144,
+              "token_id": 257,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 13,
+              "total_kv": 22
+            },
+            {
+              "step": 145,
+              "token_id": 1728,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 14,
+              "total_kv": 23
+            },
+            {
+              "step": 146,
+              "token_id": 3297,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 15,
+              "total_kv": 24
+            },
+            {
+              "step": 147,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 9,
+              "active_kv": 16,
+              "total_kv": 25
+            },
+            {
+              "step": 148,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 10,
+              "active_kv": 0,
+              "total_kv": 10
+            },
+            {
+              "step": 149,
+              "token_id": 2138,
+              "is_stop": false,
+              "compressed_kv": 10,
+              "active_kv": 1,
+              "total_kv": 11
+            },
+            {
+              "step": 150,
+              "token_id": 621,
+              "is_stop": false,
+              "compressed_kv": 10,
+              "active_kv": 2,
+              "total_kv": 12
+            },
+            {
+              "step": 151,
+              "token_id": 597,
+              "is_stop": false,
+              "compressed_kv": 10,
+              "active_kv": 3,
+              "total_kv": 13
+            },
+            {
+              "step": 152,
+              "token_id": 530,
+              "is_stop": false,
+              "compressed_kv": 10,
+              "active_kv": 4,
+              "total_kv": 14
+            },
+            {
+              "step": 153,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 10,
+              "active_kv": 5,
+              "total_kv": 15
+            },
+            {
+              "step": 154,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 10,
+              "active_kv": 6,
+              "total_kv": 16
+            },
+            {
+              "step": 155,
+              "token_id": 3657,
+              "is_stop": false,
+              "compressed_kv": 10,
+              "active_kv": 7,
+              "total_kv": 17
+            },
+            {
+              "step": 156,
+              "token_id": 286,
+              "is_stop": false,
+              "compressed_kv": 10,
+              "active_kv": 8,
+              "total_kv": 18
+            },
+            {
+              "step": 157,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 10,
+              "active_kv": 9,
+              "total_kv": 19
+            },
+            {
+              "step": 158,
+              "token_id": 995,
+              "is_stop": false,
+              "compressed_kv": 10,
+              "active_kv": 10,
+              "total_kv": 20
+            },
+            {
+              "step": 159,
+              "token_id": 13,
+              "is_stop": false,
+              "compressed_kv": 10,
+              "active_kv": 11,
+              "total_kv": 21
+            },
+            {
+              "step": 160,
+              "token_id": 50257,
+              "is_stop": true,
+              "compressed_kv": 11,
+              "active_kv": 0,
+              "total_kv": 11
+            },
+            {
+              "step": 161,
+              "token_id": 198,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 1,
+              "total_kv": 12
+            },
+            {
+              "step": 162,
+              "token_id": 2504,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 2,
+              "total_kv": 13
+            },
+            {
+              "step": 163,
+              "token_id": 318,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 3,
+              "total_kv": 14
+            },
+            {
+              "step": 164,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 4,
+              "total_kv": 15
+            },
+            {
+              "step": 165,
+              "token_id": 2158,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 5,
+              "total_kv": 16
+            },
+            {
+              "step": 166,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 6,
+              "total_kv": 17
+            },
+            {
+              "step": 167,
+              "token_id": 379,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 7,
+              "total_kv": 18
+            },
+            {
+              "step": 168,
+              "token_id": 1551,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 8,
+              "total_kv": 19
+            },
+            {
+              "step": 169,
+              "token_id": 379,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 9,
+              "total_kv": 20
+            },
+            {
+              "step": 170,
+              "token_id": 597,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 10,
+              "total_kv": 21
+            },
+            {
+              "step": 171,
+              "token_id": 2494,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 11,
+              "total_kv": 22
+            },
+            {
+              "step": 172,
+              "token_id": 11,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 12,
+              "total_kv": 23
+            },
+            {
+              "step": 173,
+              "token_id": 262,
+              "is_stop": false,
+              "compressed_kv": 11,
+              "active_kv": 13,
+              "total_kv": 24
+            }
+          ]
+        },
+        {
+          "prompt": "The law of causality, I believe, is a relic of a bygone age,",
+          "prompt_tokens": 18,
+          "decoded": "The law of causality, I believe, is a relic of a bygone age, of [STOP]  the cause, and the effect seems to be the cause and not. [STOP] \nand if this is not a true point, it is necessary--in [STOP] \nBut when we see a word 'two and are mortal'. [STOP] \nIf we remember, the relation between the belief and the sensation when we have acquainted with the belief or [STOP]  a universal, which is not logically true, [STOP]  but the word \"this occurred.\" It is therefore, in a case, when I say [STOP]  that it is true. [STOP] \nIt is the relation which is called the thought in my friend's love [STOP]  and the words whether if this or is possible. [STOP] \nThis is the relation of the judgment, what is what I am said to be [STOP]  that the denotation, which we mean the event which",
+          "peak_kv": 27,
+          "mean_kv": 12.83,
+          "final_kv": 22,
+          "stop_resets": 11,
+          "tok_per_sec": 205.97,
+          "distinct_2": 0.885,
+          "distinct_3": 0.993,
+          "kv_trace": null
+        },
+        {
+          "prompt": "Knowledge by acquaintance differs from knowledge by description in that",
+          "prompt_tokens": 11,
+          "decoded": "Knowledge by acquaintance differs from knowledge by description in that they are [STOP]  not really being acquainted with it. [STOP] \nThus, for the relation of the judgment is impossible to [STOP]  regard to the existence of the meaning or [STOP]  acquaintance. [STOP] \nThere is a relation between the belief-so and the object which we know [STOP]  which the thing is not the same of the belief. [STOP] \nThe question is that there is no sense-data in [STOP]  which we are acquainted, and this sense-data will have acquaintance with the belief-datum, and with [STOP]  which we call it, and we are acquainted with one else, namely, the sense-data. [STOP] \nThis is the same thing that we shall not know the relation of [STOP]  the existence of the description which is constituents in [STOP]  which we are acquainted. [STOP] \nThe other proposition we have to",
+          "peak_kv": 30,
+          "mean_kv": 13.46,
+          "final_kv": 20,
+          "stop_resets": 13,
+          "tok_per_sec": 218.88,
+          "distinct_2": 0.781,
+          "distinct_3": 0.917,
+          "kv_trace": null
+        }
+      ]
+    }
+  }
+}
