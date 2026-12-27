@@ -36,6 +36,18 @@ TINY_SHAKESPEARE_URL = (
     "https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt"
 )
 
+BUILTIN_CORPUS_URLS = {
+    "shakespeare": [TINY_SHAKESPEARE_URL],
+    "russell": [
+        "https://www.gutenberg.org/cache/epub/25447/pg25447.txt",  # Mysticism and Logic (1917)
+    ],
+    "russell_collection": [
+        "https://www.gutenberg.org/cache/epub/25447/pg25447.txt",  # Mysticism and Logic
+        "https://www.gutenberg.org/cache/epub/5827/pg5827.txt",    # The Problems of Philosophy
+        "https://www.gutenberg.org/cache/epub/2529/pg2529.txt",    # The Analysis of Mind
+    ],
+}
+
 GPT2_BASE_VOCAB_SIZE = 50257
 STOP_TOKEN_ID = 50257
 PULSE_VOCAB_SIZE = 50258  # 50257 GPT-2 BPE tokens + 1 dedicated [STOP] token
@@ -141,42 +153,102 @@ Rules:
 """
 
 
-def fetch_tiny_shakespeare(cache_path: str) -> str:
-    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+def clean_gutenberg_text(raw_text: str) -> str:
+    """
+    Strips Project Gutenberg boilerplate headers/footers, publisher/index backmatter,
+    footnote markers ([12]), and italic underscores (_word_) so prose models train
+    on clean essay text.
+    """
+    text = raw_text.replace("\r\n", "\n")
+    start_m = re.search(r"\*\*\*\s*START OF THE PROJECT GUTENBERG EBOOK.*?\*\*\*", text, flags=re.IGNORECASE)
+    if start_m:
+        text = text[start_m.end():]
+    end_m = re.search(r"\*\*\*\s*END OF THE PROJECT GUTENBERG EBOOK.*", text, flags=re.IGNORECASE | re.DOTALL)
+    if end_m:
+        text = text[:end_m.start()]
+
+    # Drop trailing INDEX section if present
+    idx_m = re.search(r"\n{3,}\s*INDEX\s*\n{2,}", text)
+    if idx_m and idx_m.start() > len(text) * 0.65:
+        text = text[:idx_m.start()]
+
+    # Drop Transcriber's Note box if present
+    text = re.sub(r"\+[-]+\+[\s\S]*?\+[-]+\+", "\n", text)
+    # Remove inline footnote reference numbers like [12]
+    text = re.sub(r"\[\d+\]", "", text)
+    # Remove Gutenberg FOOTNOTES blocks cleanly
+    text = re.sub(r"\nFOOTNOTES:\n[\s\S]*?(?=\n{3,}[IVXLC]+\n|\Z)", "\n\n", text)
+    # Strip Gutenberg italic underscores (including multi-line _italic phrases_)
+    text = re.sub(r"(?<!\w)_|_(?!\w)", "", text)
+    return text.strip()
+
+
+def fetch_builtin_corpus(dataset_name: str, out_dir: str) -> Tuple[str, str]:
+    urls = BUILTIN_CORPUS_URLS[dataset_name]
+    os.makedirs(out_dir, exist_ok=True)
+    cache_path = os.path.join(out_dir, f"raw_{dataset_name}.txt")
+
     if os.path.exists(cache_path) and os.path.getsize(cache_path) > 50_000:
         with open(cache_path, "r", encoding="utf-8") as f:
-            return f.read()
+            raw = f.read()
+    else:
+        parts = []
+        for url in urls:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                chunk = resp.read().decode("utf-8", errors="replace")
+            parts.append(chunk)
+        raw = "\n\n\n".join(parts)
+        with open(cache_path, "w", encoding="utf-8") as f:
+            f.write(raw)
+        print(f"[Download] Saved '{dataset_name}' ({len(raw):,} chars) to {cache_path}")
 
-    req = urllib.request.Request(TINY_SHAKESPEARE_URL, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        text = resp.read().decode("utf-8")
-    with open(cache_path, "w", encoding="utf-8") as f:
-        f.write(text)
-    print(f"[Download] Saved Tiny Shakespeare ({len(text):,} chars) to {cache_path}")
-    return text
+    if "PROJECT GUTENBERG" in raw.upper():
+        # Clean each Gutenberg book separately if concatenated
+        if len(urls) > 1:
+            chunks = re.split(r"(?=The Project Gutenberg eBook)", raw)
+            cleaned_chunks = [clean_gutenberg_text(c) for c in chunks if c.strip()]
+            text = "\n\n\n".join(cleaned_chunks)
+        else:
+            text = clean_gutenberg_text(raw)
+    else:
+        text = raw
+    return text, ", ".join(urls)
 
 
 def split_corpus_into_units(raw_text: str, max_units: Optional[int] = None) -> List[Tuple[str, str]]:
     """
     Dataset-agnostic splitter:
-    - Detects dramatic dialogue blocks ("SPEAKER:\nlines...") automatically.
-    - Also handles standard prose paragraphs cleanly.
+    - Auto-detects dramatic plays (blocks with short "SPEAKER:" headers).
+    - Handles philosophical/technical prose cleanly without false speaker splits.
     Returns list of (speaker_or_section, sentence_text) pairs in original order.
     """
     units: List[Tuple[str, str]] = []
     current_speaker = "Narrator"
 
-    blocks = re.split(r"\n\s*\n", raw_text.strip())
+    blocks = [b for b in re.split(r"\n\s*\n", raw_text.strip()) if b.strip()]
+    # Auto-detect whether this corpus is a play with speaker headers
+    speaker_like = 0
+    for block in blocks[:200]:
+        lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
+        if len(lines) > 1 and lines[0].endswith(":") and len(lines[0]) <= 30 and len(lines[0].split()) <= 3:
+            speaker_like += 1
+    is_play = (speaker_like / max(len(blocks[:200]), 1)) >= 0.15
+
     for block in blocks:
         lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
         if not lines:
             continue
 
-        if lines[0].endswith(":") and len(lines[0]) <= 36 and len(lines) > 1:
+        if is_play and lines[0].endswith(":") and len(lines[0]) <= 36 and len(lines) > 1:
             current_speaker = lines[0][:-1].strip()
             body = " ".join(lines[1:])
         else:
             body = " ".join(lines)
+
+        # Skip short all-caps chapter headings / Roman numerals / TOC noise in prose
+        if not is_play and len(body.split()) <= 3 and re.match(r"^[IVXLC\d\.\s\*]+$", body):
+            continue
 
         # Split into sentence-like units preserving punctuation
         sentences = re.split(r"(?<=[.!?;])\s+", body)
@@ -445,13 +517,16 @@ def prepare_dataset(
     if input_txt is not None:
         with open(input_txt, "r", encoding="utf-8") as f:
             raw_text = f.read()
+        if "PROJECT GUTENBERG" in raw_text.upper():
+            raw_text = clean_gutenberg_text(raw_text)
         source_desc = input_txt
-    elif dataset_name == "shakespeare":
-        raw_cache = os.path.join(out_dir, "raw_tiny_shakespeare.txt")
-        raw_text = fetch_tiny_shakespeare(raw_cache)
-        source_desc = TINY_SHAKESPEARE_URL
+    elif dataset_name in BUILTIN_CORPUS_URLS:
+        raw_text, source_desc = fetch_builtin_corpus(dataset_name, out_dir)
     else:
-        raise ValueError(f"Unknown dataset '{dataset_name}'. Pass --input-txt <path> for custom datasets.")
+        raise ValueError(
+            f"Unknown dataset '{dataset_name}'. Built-ins: {list(BUILTIN_CORPUS_URLS.keys())}, "
+            "or pass --input-txt <path> for any custom dataset."
+        )
 
     units = split_corpus_into_units(raw_text, max_units=max_units)
     print(f"[Parser] Extracted {len(units):,} cognitive units from '{dataset_name}' ({len(raw_text):,} chars)")

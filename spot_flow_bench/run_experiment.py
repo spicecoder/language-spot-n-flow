@@ -58,6 +58,12 @@ DEFAULT_SHAKESPEARE_PROMPTS = [
     "JULIET:\nO Romeo, Romeo! wherefore art thou",
 ]
 
+DEFAULT_RUSSELL_PROMPTS = [
+    "Metaphysics, or the attempt to conceive the world as a whole",
+    "The law of causality, I believe, is a relic of a bygone age,",
+    "Knowledge by acquaintance differs from knowledge by description in that",
+]
+
 
 def resolve_device(requested: str) -> torch.device:
     if requested != "auto":
@@ -843,9 +849,11 @@ def main():
         f"at block_size={args.block_size}"
     )
 
-    # Pick prompts (Shakespeare defaults or first 3 val sentences for any custom dataset)
+    # Pick prompts (built-in defaults or first 3 val sentences for any custom dataset)
     if args.dataset == "shakespeare":
         prompts = DEFAULT_SHAKESPEARE_PROMPTS[:3]
+    elif args.dataset.startswith("russell"):
+        prompts = DEFAULT_RUSSELL_PROMPTS[:3]
     else:
         val_preview = decode_with_stop_markers(enc, val_data["tokens"][:200].tolist()).split("[STOP]")
         prompts = [p.strip()[:60] for p in val_preview if len(p.strip()) >= 15][:3]
