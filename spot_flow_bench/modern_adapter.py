@@ -323,10 +323,16 @@ class ModernSpotFlowWrapper(nn.Module):
         for p in self.hf_model.parameters():
             p.requires_grad = False
 
-        # Dedicated trainable [STOP] embedding delta in float32 (keeps base embed_tokens frozen!)
+        # Dedicated trainable [STOP] input + output head deltas in float32 (keeps base weights 100% frozen!)
         embed_device = self.base.embed_tokens.weight.device
         self.stop_embed_delta = nn.Parameter(
             torch.zeros(self.hidden_size, device=embed_device, dtype=torch.float32)
+        )
+        self.stop_lm_head_delta = nn.Parameter(
+            torch.zeros(self.hidden_size, device=embed_device, dtype=torch.float32)
+        )
+        self.stop_logit_bias = nn.Parameter(
+            torch.zeros(1, device=embed_device, dtype=torch.float32)
         )
 
         # Inject LoRA adapters on (q_proj, k_proj, v_proj, o_proj) in every layer
@@ -385,6 +391,14 @@ class ModernSpotFlowWrapper(nn.Module):
         if is_stop.any():
             x = x + is_stop.to(x.dtype) * self.stop_embed_delta.to(x.dtype).view(1, 1, -1)
         return x
+
+    def _project_logits(self, x_norm: torch.Tensor) -> torch.Tensor:
+        logits = self.lm_head(x_norm)
+        # Apply trainable output projection delta specifically for the newly added [STOP] token
+        stop_delta = torch.matmul(x_norm.float(), self.stop_lm_head_delta) + self.stop_logit_bias
+        logits = logits.clone()
+        logits[..., self.stop_token_id] = logits[..., self.stop_token_id] + stop_delta.to(logits.dtype)
+        return logits
 
     def _compute_rope(self, x: torch.Tensor, position_ids: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         # Compatible with transformers 4.44+ and 5.x Qwen2/Llama/Mistral rotary_emb
@@ -464,7 +478,7 @@ class ModernSpotFlowWrapper(nn.Module):
             x = residual + layer.mlp(h_post)
 
         x = self.base.norm(x)
-        logits = self.lm_head(x)
+        logits = self._project_logits(x)
 
         mean_router_logits = (
             torch.stack(router_logits_all, dim=0).mean(dim=0) if router_logits_all else None
@@ -625,7 +639,7 @@ class ModernSpotFlowWrapper(nn.Module):
             })
 
         for _ in range(max_new_tokens):
-            logits = self.lm_head(self.base.norm(x_step))[:, -1, :].float()
+            logits = self._project_logits(self.base.norm(x_step))[:, -1, :].float()
             if temperature <= 0:
                 next_tok = int(torch.argmax(logits, dim=-1).item())
             else:
@@ -670,7 +684,17 @@ class ModernSpotFlowWrapper(nn.Module):
         return {
             k: v.detach().cpu()
             for k, v in self.state_dict().items()
-            if any(tag in k for tag in ("lora_A", "lora_B", "compression_gates", "stop_embed_delta"))
+            if any(
+                tag in k
+                for tag in (
+                    "lora_A",
+                    "lora_B",
+                    "compression_gates",
+                    "stop_embed_delta",
+                    "stop_lm_head_delta",
+                    "stop_logit_bias",
+                )
+            )
         }
 
 
@@ -772,7 +796,7 @@ def verify_modern_equivalence() -> float:
             step_logits = []
             for pos_i, tok_id in enumerate(seq):
                 x_s = wrapper._step_token(tok_id, pos_i, caches, buffers, idx.device)
-                step_logits.append(wrapper.lm_head(wrapper.base.norm(x_s)))
+                step_logits.append(wrapper._project_logits(wrapper.base.norm(x_s)))
             step_logits_t = torch.cat(step_logits, dim=1)
 
         diff = float((par_logits - step_logits_t).abs().max().item())

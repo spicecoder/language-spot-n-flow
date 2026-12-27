@@ -296,7 +296,11 @@ class PureAdamW:
             if not p.requires_grad:
                 continue
             self.params.append(p)
-            mult = gate_lr_mult if "compression_gate" in name else 1.0
+            mult = (
+                gate_lr_mult
+                if any(k in name for k in ("compression_gate", "stop_embed_delta", "stop_lm_head_delta", "stop_logit_bias"))
+                else 1.0
+            )
             self.lr_mults.append(mult)
 
         self.lr = lr
