@@ -25,6 +25,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import time
 import urllib.request
 from typing import Dict, List, Optional, Tuple
@@ -183,29 +184,51 @@ def clean_gutenberg_text(raw_text: str) -> str:
     return text.strip()
 
 
+def _download_url_text(url: str) -> str:
+    """
+    Downloads UTF-8 text via urllib, falling back to system `curl` (which uses
+    the native Windows Schannel / macOS Keychain CA store when Python's SSL
+    bundle hits a local antivirus or corporate root certificate).
+    """
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return resp.read().decode("utf-8", errors="replace")
+    except Exception:
+        res = subprocess.run(
+            ["curl", "-fsSL", url],
+            check=True,
+            capture_output=True,
+            timeout=60,
+        )
+        return res.stdout.decode("utf-8", errors="replace")
+
+
 def fetch_builtin_corpus(dataset_name: str, out_dir: str) -> Tuple[str, str]:
     urls = BUILTIN_CORPUS_URLS[dataset_name]
     os.makedirs(out_dir, exist_ok=True)
     cache_path = os.path.join(out_dir, f"raw_{dataset_name}.txt")
+    bundled_path = os.path.join(os.path.dirname(__file__), "corpora", f"{dataset_name}.txt")
 
-    if os.path.exists(cache_path) and os.path.getsize(cache_path) > 50_000:
-        with open(cache_path, "r", encoding="utf-8") as f:
+    if os.path.exists(bundled_path) and os.path.getsize(bundled_path) > 50_000:
+        with open(bundled_path, "r", encoding="utf-8", errors="replace") as f:
             raw = f.read()
+        source_desc = bundled_path
+    elif os.path.exists(cache_path) and os.path.getsize(cache_path) > 50_000:
+        with open(cache_path, "r", encoding="utf-8", errors="replace") as f:
+            raw = f.read()
+        source_desc = ", ".join(urls)
     else:
-        parts = []
-        for url in urls:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                chunk = resp.read().decode("utf-8", errors="replace")
-            parts.append(chunk)
+        parts = [_download_url_text(url) for url in urls]
         raw = "\n\n\n".join(parts)
         with open(cache_path, "w", encoding="utf-8") as f:
             f.write(raw)
         print(f"[Download] Saved '{dataset_name}' ({len(raw):,} chars) to {cache_path}")
+        source_desc = ", ".join(urls)
 
     if "PROJECT GUTENBERG" in raw.upper():
         # Clean each Gutenberg book separately if concatenated
-        if len(urls) > 1:
+        if "The Project Gutenberg eBook" in raw:
             chunks = re.split(r"(?=The Project Gutenberg eBook)", raw)
             cleaned_chunks = [clean_gutenberg_text(c) for c in chunks if c.strip()]
             text = "\n\n\n".join(cleaned_chunks)
@@ -213,7 +236,7 @@ def fetch_builtin_corpus(dataset_name: str, out_dir: str) -> Tuple[str, str]:
             text = clean_gutenberg_text(raw)
     else:
         text = raw
-    return text, ", ".join(urls)
+    return text, source_desc
 
 
 def split_corpus_into_units(raw_text: str, max_units: Optional[int] = None) -> List[Tuple[str, str]]:
