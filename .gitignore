@@ -23,3 +23,8 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+
+# Generated training tensors / downloaded corpus caches (regenerated automatically by parser.py)
+spot_flow_bench/data/
+*.pt
+

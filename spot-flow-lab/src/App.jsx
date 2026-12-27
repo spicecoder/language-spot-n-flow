@@ -105,7 +105,47 @@ function parseCSVLine(line) {
   return result;
 }
 
+const DEFAULT_OLLAMA_URL = 'http://192.168.20.50:11434';
+const DEFAULT_OLLAMA_MODEL = 'gemma4:latest';
+
+function extractJsonPayload(rawContent) {
+  let cleaned = String(rawContent || '').trim();
+  cleaned = cleaned.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenceMatch) {
+    cleaned = fenceMatch[1].trim();
+  }
+  try {
+    return JSON.parse(cleaned);
+  } catch (firstErr) {
+    const firstBrace = cleaned.indexOf('{');
+    const lastBrace = cleaned.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+    }
+    throw firstErr;
+  }
+}
+
+function loadLlmConfig() {
+  try {
+    const saved = localStorage.getItem('spot_flow_llm_cfg_v1');
+    if (saved) return JSON.parse(saved);
+  } catch {
+    // ignore storage errors
+  }
+  return {};
+}
+
 export default function SpotFlowEmpiricalLab() {
+  const initialLlmCfg = loadLlmConfig();
+  const [llmProvider, setLlmProvider] = useState(initialLlmCfg.llmProvider || 'ollama');
+  const [ollamaUrl, setOllamaUrl] = useState(initialLlmCfg.ollamaUrl || DEFAULT_OLLAMA_URL);
+  const [ollamaModel, setOllamaModel] = useState(initialLlmCfg.ollamaModel || DEFAULT_OLLAMA_MODEL);
+  const [ollamaModels, setOllamaModels] = useState([]);
+  const [ollamaThink, setOllamaThink] = useState(Boolean(initialLlmCfg.ollamaThink));
+  const [ollamaStatus, setOllamaStatus] = useState({ state: 'idle', text: 'Not checked yet' });
+
   const [apiKey, setApiKey] = useState('');
   const [volunteerId, setVolunteerId] = useState('SUBJ-001');
   const [backgroundGroup, setBackgroundGroup] = useState('Non-Linguist');
@@ -137,6 +177,81 @@ export default function SpotFlowEmpiricalLab() {
   useEffect(() => {
     localStorage.setItem('spot_flow_empirical_v3', JSON.stringify(trials));
   }, [trials]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        'spot_flow_llm_cfg_v1',
+        JSON.stringify({ llmProvider, ollamaUrl, ollamaModel, ollamaThink })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [llmProvider, ollamaUrl, ollamaModel, ollamaThink]);
+
+  const fetchOllamaModels = async (targetUrl = ollamaUrl) => {
+    const cleanUrl = targetUrl.trim().replace(/\/+$/, '');
+    if (!cleanUrl) {
+      setOllamaStatus({ state: 'error', text: 'Enter an Ollama server URL first.' });
+      return;
+    }
+
+    const useDevProxy = Boolean(import.meta.env?.DEV);
+    const endpoint = useDevProxy
+      ? `/api/ollama/tags?baseUrl=${encodeURIComponent(cleanUrl)}`
+      : `${cleanUrl}/api/tags`;
+
+    setOllamaStatus({ state: 'loading', text: `Checking ${cleanUrl}...` });
+    const t0 = performance.now();
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'GET',
+        headers: useDevProxy ? { 'x-ollama-url': cleanUrl } : {},
+      });
+      const elapsed = Math.round(performance.now() - t0);
+      const text = await res.text();
+      let data = null;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
+
+      if (!res.ok) {
+        const errMsg = data?.error?.message || data?.error || text.slice(0, 180) || `HTTP ${res.status}`;
+        const code = data?.error?.code ? ` (${data.error.code})` : '';
+        setOllamaStatus({ state: 'error', text: `Unreachable${code}: ${errMsg}` });
+        return;
+      }
+
+      const names = (data?.models || []).map((m) => m.name).filter(Boolean);
+      setOllamaModels(names);
+      if (names.length > 0 && !names.includes(ollamaModel)) {
+        const preferred = names.find((n) => n.startsWith('gemma4')) || names[0];
+        setOllamaModel(preferred);
+      }
+      setOllamaStatus({
+        state: 'ok',
+        text:
+          names.length > 0
+            ? `Connected · ${names.length} model${names.length === 1 ? '' : 's'} (${elapsed} ms)`
+            : `Connected (${elapsed} ms) · No models pulled yet`,
+      });
+    } catch (err) {
+      setOllamaStatus({
+        state: 'error',
+        text: `Connection failed: ${err?.message || String(err)}`,
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (llmProvider === 'ollama') {
+      fetchOllamaModels(ollamaUrl);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [llmProvider]);
 
   const handleSelectPreset = (idx, bank = stimulusBank) => {
     if (idx < 0 || idx >= bank.length) return;
@@ -285,21 +400,38 @@ export default function SpotFlowEmpiricalLab() {
     const hints = [];
     const code = (diag.errorCode || '').toUpperCase();
     const msg = (diag.message || '').toLowerCase();
+    const isOllama = diag.provider === 'ollama';
 
     if (diag.httpStatus === 401 || code === 'INVALID_API_KEY') {
       hints.push('OpenAI rejected the API key. Double-check that it is an active OpenAI key (starts with "sk-") with no extra spaces.');
     } else if (diag.httpStatus === 429) {
       hints.push('Rate limit or quota exceeded on your OpenAI account. Check billing/credits or wait before retrying.');
     } else if (diag.httpStatus === 404) {
-      hints.push('Model or endpoint was not found. Confirm your OpenAI account has access to "gpt-4o-mini".');
+      hints.push(
+        isOllama
+          ? `Model "${diag.model}" was not found on Ollama. Click "↻ Refresh Models" or run "ollama pull ${diag.model}" on the server.`
+          : 'Model or endpoint was not found. Confirm your OpenAI account has access to "gpt-4o-mini".'
+      );
     } else if (diag.httpStatus === 400) {
-      hints.push('OpenAI rejected the request payload (400 Bad Request). Inspect the raw details below.');
+      hints.push('The LLM server rejected the request payload (400 Bad Request). Inspect the raw details below.');
     } else if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') {
-      hints.push('DNS lookup failed for api.openai.com. Check your internet connection, VPN, or DNS settings.');
+      hints.push(
+        isOllama
+          ? `DNS lookup failed for ${diag.endpoint}. Verify the Ollama host IP address.`
+          : 'DNS lookup failed for api.openai.com. Check your internet connection, VPN, or DNS settings.'
+      );
     } else if (code === 'ECONNREFUSED' || code === 'ECONNRESET' || code === 'EHOSTUNREACH') {
-      hints.push('Connection to api.openai.com was refused or reset—often caused by a VPN, firewall, or corporate proxy.');
+      hints.push(
+        isOllama
+          ? `Could not connect to Ollama at ${diag.endpoint}. Ensure Ollama is running on the HP Omen with OLLAMA_HOST=0.0.0.0:11434, port 11434 is allowed in Windows Firewall, and VPN allows LAN traffic.`
+          : 'Connection to api.openai.com was refused or reset—often caused by a VPN, firewall, or corporate proxy.'
+      );
     } else if (code === 'ETIMEDOUT' || diag.httpStatus === 504) {
-      hints.push('The request timed out waiting for OpenAI. Check network latency or VPN routing and retry.');
+      hints.push(
+        isOllama
+          ? 'Timed out waiting for Ollama. Large models (e.g. 35B) can take 20–40s to load into GPU VRAM on the first call, or thinking mode may be taking long—try Fast JSON Mode or retry now that it is warming up.'
+          : 'The request timed out waiting for OpenAI. Check network latency or VPN routing and retry.'
+      );
     } else if (
       code.includes('CERT') ||
       code.includes('TLS') ||
@@ -312,7 +444,9 @@ export default function SpotFlowEmpiricalLab() {
         hints.push('Your browser reports it is offline (navigator.onLine = false).');
       } else {
         hints.push(
-          'Browser fetch failed before receiving an HTTP response. Common causes: VPN/proxy blocking api.openai.com, Firefox Enhanced Tracking Protection / ad-blocker, CORS block, or the local Vite dev server stopped running.'
+          isOllama
+            ? 'Browser fetch failed before receiving an HTTP response. Check that Vite dev server is running (npm run dev) and Ollama is reachable on your LAN.'
+            : 'Browser fetch failed before receiving an HTTP response. Common causes: VPN/proxy blocking api.openai.com, Firefox Enhanced Tracking Protection / ad-blocker, CORS block, or the local Vite dev server stopped running.'
         );
         hints.push(
           'Open Browser DevTools → Network tab (F12) to inspect the exact failed request status or blocked reason.'
@@ -323,44 +457,69 @@ export default function SpotFlowEmpiricalLab() {
   };
 
   const runAIComparison = async (tokensSnapshot = tokens) => {
-    const trimmedKey = apiKey.trim();
-    const modelName = 'gpt-4o-mini';
     const useDevProxy = Boolean(import.meta.env?.DEV);
-    const endpoint = useDevProxy
+    const isOllama = llmProvider === 'ollama';
+    const cleanOllamaUrl = ollamaUrl.trim().replace(/\/+$/, '');
+    const modelName = isOllama ? ollamaModel.trim() || DEFAULT_OLLAMA_MODEL : 'gpt-4o-mini';
+    const endpoint = isOllama
+      ? useDevProxy
+        ? '/api/ollama/chat'
+        : `${cleanOllamaUrl}/api/chat`
+      : useDevProxy
       ? '/api/openai/chat/completions'
       : 'https://api.openai.com/v1/chat/completions';
-
-    if (!trimmedKey) {
-      setAiError({
-        category: 'INFO',
-        title: 'API Key Not Provided',
-        message:
-          'Stage 1 human data is locked and ready to save. Paste an OpenAI API key above and click Retry to run Stage 2 AI comparison.',
-        endpoint,
-        model: modelName,
-        hints: [],
-      });
-      return;
-    }
-
-    if (/[^\x21-\x7E]/.test(trimmedKey)) {
-      setAiError({
-        category: 'VALIDATION_ERROR',
-        title: 'Invalid Characters in API Key',
-        message:
-          'The API key contains whitespace, newlines, or non-ASCII characters, which causes browser fetch() to reject the Authorization header.',
-        endpoint,
-        model: modelName,
-        hints: ['Re-copy your OpenAI API key cleanly without spaces or line breaks.'],
-      });
-      return;
-    }
+    const displayEndpoint = isOllama ? `${cleanOllamaUrl}/api/chat` : 'https://api.openai.com/v1/chat/completions';
 
     const keyWarnings = [];
-    if (trimmedKey.startsWith('sk-ant-')) {
-      keyWarnings.push('This looks like an Anthropic (Claude) key ("sk-ant-..."), but this lab calls OpenAI\'s Chat Completions API.');
-    } else if (trimmedKey.startsWith('AIza')) {
-      keyWarnings.push('This looks like a Google Gemini key ("AIza..."), but this lab calls OpenAI\'s Chat Completions API.');
+
+    if (isOllama) {
+      if (!cleanOllamaUrl) {
+        setAiError({
+          category: 'VALIDATION_ERROR',
+          provider: 'ollama',
+          title: 'Missing Ollama Server URL',
+          message: 'Enter your Ollama server URL above (e.g. http://192.168.20.50:11434) and click Retry.',
+          endpoint: displayEndpoint,
+          model: modelName,
+          hints: [],
+        });
+        return;
+      }
+    } else {
+      const trimmedKey = apiKey.trim();
+      if (!trimmedKey) {
+        setAiError({
+          category: 'INFO',
+          provider: 'openai',
+          title: 'API Key Not Provided',
+          message:
+            'Stage 1 human data is locked and ready to save. Paste an OpenAI API key above (or switch Backend to Ollama) and click Retry.',
+          endpoint: displayEndpoint,
+          model: modelName,
+          hints: [],
+        });
+        return;
+      }
+
+      if (/[^\x21-\x7E]/.test(trimmedKey)) {
+        setAiError({
+          category: 'VALIDATION_ERROR',
+          provider: 'openai',
+          title: 'Invalid Characters in API Key',
+          message:
+            'The API key contains whitespace, newlines, or non-ASCII characters, which causes browser fetch() to reject the Authorization header.',
+          endpoint: displayEndpoint,
+          model: modelName,
+          hints: ['Re-copy your OpenAI API key cleanly without spaces or line breaks.'],
+        });
+        return;
+      }
+
+      if (trimmedKey.startsWith('sk-ant-')) {
+        keyWarnings.push('This looks like an Anthropic (Claude) key ("sk-ant-..."), but OpenAI mode calls OpenAI\'s Chat Completions API.');
+      } else if (trimmedKey.startsWith('AIza')) {
+        keyWarnings.push('This looks like a Google Gemini key ("AIza..."), but OpenAI mode calls OpenAI\'s Chat Completions API.');
+      }
     }
 
     setLoadingAI(true);
@@ -368,13 +527,25 @@ export default function SpotFlowEmpiricalLab() {
     const requestStart = performance.now();
 
     try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${trimmedKey}`,
-        },
-        body: JSON.stringify({
+      const headers = { 'Content-Type': 'application/json' };
+      let payload;
+
+      if (isOllama) {
+        if (useDevProxy) headers['x-ollama-url'] = cleanOllamaUrl;
+        payload = {
+          model: modelName,
+          stream: false,
+          format: 'json',
+          think: ollamaThink,
+          options: { temperature: 0.1 },
+          messages: [
+            { role: 'system', content: SYSTEM_PROMPT },
+            { role: 'user', content: `Analyze this sentence: "${customSentence.trim()}"` },
+          ],
+        };
+      } else {
+        headers.Authorization = `Bearer ${apiKey.trim()}`;
+        payload = {
           model: modelName,
           temperature: 0.1,
           response_format: { type: 'json_object' },
@@ -382,7 +553,13 @@ export default function SpotFlowEmpiricalLab() {
             { role: 'system', content: SYSTEM_PROMPT },
             { role: 'user', content: `Analyze this sentence: "${customSentence.trim()}"` },
           ],
-        }),
+        };
+      }
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
       });
 
       const durationMs = Math.round(performance.now() - requestStart);
@@ -396,12 +573,16 @@ export default function SpotFlowEmpiricalLab() {
 
       if (!response.ok) {
         const isProxyFailure = Boolean(parsedBody?.proxyError);
-        const errObj = parsedBody?.error || {};
+        const errObj =
+          parsedBody?.error && typeof parsedBody.error === 'object'
+            ? parsedBody.error
+            : { message: typeof parsedBody?.error === 'string' ? parsedBody.error : '' };
         const diag = {
           category: isProxyFailure ? 'PROXY_ERROR' : 'HTTP_ERROR',
+          provider: llmProvider,
           title: isProxyFailure
             ? `Upstream Network Failure (${errObj.code || `HTTP ${response.status}`})`
-            : `OpenAI API Error (HTTP ${response.status} ${response.statusText || ''})`.trim(),
+            : `${isOllama ? 'Ollama' : 'OpenAI'} API Error (HTTP ${response.status} ${response.statusText || ''})`.trim(),
           message:
             errObj.message ||
             (typeof parsedBody?.message === 'string' ? parsedBody.message : '') ||
@@ -409,7 +590,7 @@ export default function SpotFlowEmpiricalLab() {
             `Request failed with HTTP status ${response.status}`,
           httpStatus: response.status,
           httpStatusText: response.statusText || '',
-          endpoint: parsedBody?.upstreamUrl || endpoint,
+          endpoint: parsedBody?.upstreamUrl || displayEndpoint,
           viaLocalProxy: useDevProxy,
           model: modelName,
           errorCode: errObj.code || null,
@@ -427,13 +608,20 @@ export default function SpotFlowEmpiricalLab() {
         return;
       }
 
-      if (!parsedBody?.choices?.[0]?.message?.content) {
+      const rawModelOutput = isOllama
+        ? parsedBody?.message?.content
+        : parsedBody?.choices?.[0]?.message?.content;
+
+      if (!rawModelOutput) {
         setAiError({
           category: 'PARSE_ERROR',
+          provider: llmProvider,
           title: 'Unexpected API Response Format',
-          message: 'Received HTTP 200, but response did not include choices[0].message.content.',
+          message: isOllama
+            ? 'Received HTTP 200 from Ollama, but response did not include message.content.'
+            : 'Received HTTP 200 from OpenAI, but response did not include choices[0].message.content.',
           httpStatus: response.status,
-          endpoint,
+          endpoint: displayEndpoint,
           viaLocalProxy: useDevProxy,
           model: modelName,
           durationMs,
@@ -445,33 +633,45 @@ export default function SpotFlowEmpiricalLab() {
 
       let parsed;
       try {
-        parsed = JSON.parse(parsedBody.choices[0].message.content);
+        parsed = extractJsonPayload(rawModelOutput);
+        if (!parsed || !Array.isArray(parsed.sequence)) {
+          throw new Error('Parsed JSON is missing a "sequence" array.');
+        }
       } catch (jsonErr) {
         setAiError({
           category: 'PARSE_ERROR',
+          provider: llmProvider,
           title: 'Failed to Parse Model JSON Output',
           message: jsonErr.message,
           httpStatus: response.status,
-          endpoint,
+          endpoint: displayEndpoint,
           viaLocalProxy: useDevProxy,
           model: modelName,
           durationMs,
-          hints: ['The model returned non-JSON content. Click Retry to re-run.'],
-          rawDetails: parsedBody.choices[0].message.content,
+          hints: ['The model returned malformed or non-schema JSON. Click Retry or try another model.'],
+          rawDetails: rawModelOutput,
         });
         return;
       }
 
-      setAiResult(parsed);
+      setAiResult({
+        ...parsed,
+        _meta: {
+          provider: llmProvider,
+          model: modelName,
+          durationMs,
+        },
+      });
       const score = computeAlignment(tokensSnapshot, parsed.sequence || []);
       setAlignmentScore(score);
     } catch (err) {
       const durationMs = Math.round(performance.now() - requestStart);
       const diag = {
         category: 'NETWORK_ERROR',
+        provider: llmProvider,
         title: `Browser Network Error (${err?.name || 'Error'})`,
         message: err?.message || String(err),
-        endpoint,
+        endpoint: displayEndpoint,
         viaLocalProxy: useDevProxy,
         model: modelName,
         errorType: err?.name || 'Error',
@@ -483,7 +683,7 @@ export default function SpotFlowEmpiricalLab() {
             name: err?.name,
             message: err?.message,
             stack: err?.stack,
-            endpoint,
+            endpoint: displayEndpoint,
             viaLocalProxy: useDevProxy,
             navigatorOnline: typeof navigator !== 'undefined' ? navigator.onLine : undefined,
             userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : undefined,
@@ -564,6 +764,7 @@ export default function SpotFlowEmpiricalLab() {
       maxGrabsPerPulse: maxGrabs,
       stopResetCount: stopCount,
       humanSignature: humanSig,
+      llmModel: aiResult?._meta ? `${aiResult._meta.provider}/${aiResult._meta.model}` : 'N/A',
       aiCategory: aiResult?.patternCategory || 'N/A',
       aiSignature: aiSig,
       humanAiAlignmentPct: alignmentScore !== null ? alignmentScore : 'N/A',
@@ -604,6 +805,7 @@ export default function SpotFlowEmpiricalLab() {
         'MaxGrabsPerPulse',
         'StopResetCount',
         'HumanPulseSignature',
+        'LLM_Model',
         'AI_PatternCategory',
         'AI_PulseSignature',
         'Human_AI_Alignment_Pct',
@@ -622,6 +824,7 @@ export default function SpotFlowEmpiricalLab() {
         t.maxGrabsPerPulse,
         t.stopResetCount,
         `"${t.humanSignature.replace(/"/g, '""')}"`,
+        `"${t.llmModel || 'N/A'}"`,
         `"${t.aiCategory}"`,
         `"${t.aiSignature.replace(/"/g, '""')}"`,
         t.humanAiAlignmentPct,
@@ -714,15 +917,108 @@ export default function SpotFlowEmpiricalLab() {
             </select>
           </div>
           <div>
-            <label style={styles.label}>LLM API Key (Stage 2 Reveal Only)</label>
-            <input
-              type="password"
-              placeholder="sk-... (Optional for Stage 1)"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
+            <label style={styles.label}>Stage 2 LLM Backend</label>
+            <select
+              value={llmProvider}
+              onChange={(e) => setLlmProvider(e.target.value)}
               style={styles.input}
-            />
+            >
+              <option value="ollama">Ollama (Local / HP Omen LAN — No Key)</option>
+              <option value="openai">OpenAI API (gpt-4o-mini)</option>
+            </select>
           </div>
+        </div>
+
+        <div style={styles.llmBar}>
+          {llmProvider === 'ollama' ? (
+            <>
+              <div style={styles.grid3}>
+                <div>
+                  <label style={styles.label}>Ollama Server URL</label>
+                  <input
+                    type="text"
+                    placeholder="http://192.168.20.50:11434"
+                    value={ollamaUrl}
+                    onChange={(e) => setOllamaUrl(e.target.value)}
+                    style={styles.input}
+                  />
+                </div>
+                <div>
+                  <label style={styles.label}>Ollama Model</label>
+                  {ollamaModels.length > 0 ? (
+                    <select
+                      value={ollamaModel}
+                      onChange={(e) => setOllamaModel(e.target.value)}
+                      style={styles.input}
+                    >
+                      {ollamaModels.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={ollamaModel}
+                      onChange={(e) => setOllamaModel(e.target.value)}
+                      placeholder="gemma4:latest"
+                      style={styles.input}
+                    />
+                  )}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+                  <button
+                    onClick={() => fetchOllamaModels(ollamaUrl)}
+                    disabled={ollamaStatus.state === 'loading'}
+                    style={styles.secondaryBtn}
+                  >
+                    {ollamaStatus.state === 'loading' ? 'Checking...' : '↻ Test & Refresh Models'}
+                  </button>
+                </div>
+              </div>
+              <div style={{ ...styles.rowBetween, marginTop: '8px', marginBottom: 0 }}>
+                <span
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: '600',
+                    color:
+                      ollamaStatus.state === 'ok'
+                        ? '#15803d'
+                        : ollamaStatus.state === 'error'
+                        ? '#b91c1c'
+                        : '#475569',
+                  }}
+                >
+                  {ollamaStatus.state === 'ok'
+                    ? '● '
+                    : ollamaStatus.state === 'error'
+                    ? '▲ '
+                    : '○ '}
+                  {ollamaStatus.text}
+                </span>
+                <label style={{ fontSize: '12px', color: '#334155', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={!ollamaThink}
+                    onChange={(e) => setOllamaThink(!e.target.checked)}
+                  />
+                  Fast JSON Mode (disable thinking tokens)
+                </label>
+              </div>
+            </>
+          ) : (
+            <div>
+              <label style={styles.label}>OpenAI API Key (Stage 2 Reveal Only)</label>
+              <input
+                type="password"
+                placeholder="sk-... (Optional for Stage 1)"
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+                style={styles.input}
+              />
+            </div>
+          )}
         </div>
 
         <div style={styles.csvBar}>
@@ -897,7 +1193,11 @@ export default function SpotFlowEmpiricalLab() {
             </div>
           )}
 
-          {loadingAI && <p style={styles.metaText}>Querying LLM cognitive decomposition...</p>}
+          {loadingAI && (
+            <p style={styles.metaText}>
+              Querying {llmProvider === 'ollama' ? `Ollama (${ollamaModel})` : 'OpenAI (gpt-4o-mini)'} cognitive decomposition...
+            </p>
+          )}
           {aiError && (
             <div
               style={
@@ -991,7 +1291,11 @@ export default function SpotFlowEmpiricalLab() {
           {aiResult && (
             <div style={{ ...styles.compareBox, background: '#f8fafc' }}>
               <div style={styles.compareLabel}>
-                LLM Cognitive Pulse ({aiResult.patternCategory}):
+                LLM Cognitive Pulse ({aiResult.patternCategory}
+                {aiResult._meta
+                  ? ` · ${aiResult._meta.provider}/${aiResult._meta.model} · ${aiResult._meta.durationMs} ms`
+                  : ''}
+                ):
               </div>
               <div style={styles.graphContainer}>
                 {aiResult.sequence.map((seg) => (
@@ -1137,6 +1441,7 @@ const styles = {
   grid3: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' },
   grid2: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px', marginTop: '14px' },
   csvBar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginTop: '14px', padding: '10px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px' },
+  llmBar: { marginTop: '12px', padding: '12px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '6px' },
   rowBetween: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' },
   label: { display: 'block', fontSize: '12px', fontWeight: '700', color: '#334155', marginBottom: '4px' },
   input: { width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #94a3b8', fontSize: '14px', boxSizing: 'border-box' },
