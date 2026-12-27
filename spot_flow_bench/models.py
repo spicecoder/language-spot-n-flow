@@ -43,6 +43,8 @@ class SpotFlowGPT2Config:
     attention_mode: str = "causal"  # "causal" | "m_pulse" | "spot_flow"
     role_loss_weight: float = 0.5
     role_pos_weight: float = 0.30   # balances ~76% GRAB vs ~24% FLOW tokens
+    residual_gate: bool = False     # True for pretrained retrofit: h + gate_alpha * g_delta (zero-init)
+    gate_init_scale: float = 0.0    # initial scale for residual_gate (0.0 = zero-shock identity at step 0)
 
 
 @dataclass
@@ -74,10 +76,14 @@ def build_pulse_bounded_mask(
     pulse_ids: torch.Tensor,
     stop_mask: torch.Tensor,
     dtype: torch.dtype = torch.float32,
+    evict_penalty: float = float("-inf"),
 ) -> torch.Tensor:
     """
     Constructs M_pulse [B, 1, T, T]:
-      Allowed iff (k <= q) AND (pulse[k] == pulse[q] OR (pulse[k] < pulse[q] AND stop_mask[k])).
+      - 0.0 for (k <= q) AND (pulse[k] == pulse[q] OR (pulse[k] < pulse[q] AND stop_mask[k]))
+      - `evict_penalty` (default -inf; finite negative value during progressive mask annealing)
+        for causal past-pulse non-[STOP] tokens
+      - -inf for future tokens (k > q)
     """
     bsz, seq_len = pulse_ids.shape
     device = pulse_ids.device
@@ -91,9 +97,17 @@ def build_pulse_bounded_mask(
     same_pulse = q_pulse == k_pulse
     past_stop_summary = (k_pulse < q_pulse) & stop_mask.unsqueeze(1)
 
-    allowed = (causal_ok & (same_pulse | past_stop_summary)).unsqueeze(1)
+    pulse_allowed = (causal_ok & (same_pulse | past_stop_summary)).unsqueeze(1)
+    causal_future_blocked = (~causal_ok).unsqueeze(1).expand(bsz, 1, seq_len, seq_len)
+
     mask = torch.zeros((bsz, 1, seq_len, seq_len), device=device, dtype=dtype)
-    return mask.masked_fill(~allowed, float("-inf"))
+    if math.isinf(evict_penalty):
+        return mask.masked_fill(~pulse_allowed, float("-inf"))
+
+    evicted_past = causal_ok.unsqueeze(1) & (~pulse_allowed)
+    mask = mask.masked_fill(evicted_past, float(evict_penalty))
+    mask = mask.masked_fill(causal_future_blocked, float("-inf"))
+    return mask
 
 
 def compute_pulse_mask_sparsity(pulse_ids: torch.Tensor, stop_mask: torch.Tensor) -> Dict[str, float]:
@@ -135,12 +149,24 @@ class VectorizedSpotFlowCompressionGate(nn.Module):
     and writes g_k into the [STOP_k] hidden state for downstream layers.
     """
 
-    def __init__(self, n_embd: int, bias: bool = True):
+    def __init__(
+        self,
+        n_embd: int,
+        bias: bool = True,
+        residual_gate: bool = False,
+        gate_init_scale: float = 0.0,
+    ):
         super().__init__()
+        self.residual_gate = residual_gate
         self.router = nn.Linear(n_embd, 1, bias=bias)
         self.w_grab = nn.Linear(n_embd, n_embd, bias=False)
         self.w_flow = nn.Linear(n_embd, n_embd, bias=False)
         self.norm = nn.LayerNorm(n_embd)
+        if residual_gate:
+            # Zero-init per-channel residual gate: starts as identity at step 0 for pretrained LLMs
+            self.gate_alpha = nn.Parameter(torch.full((n_embd,), float(gate_init_scale)))
+        else:
+            self.register_parameter("gate_alpha", None)
 
     def forward(
         self,
@@ -172,16 +198,22 @@ class VectorizedSpotFlowCompressionGate(nn.Module):
         h_grab = torch.bmm(grab_w, h)
         h_flow = torch.bmm(flow_w, h)
 
-        g_all = self.norm(self.w_grab(h_grab) + torch.tanh(self.w_flow(h_flow)) * h_grab)
+        g_raw = self.norm(self.w_grab(h_grab) + torch.tanh(self.w_flow(h_flow)) * h_grab)
+        g_all = (h + self.gate_alpha * g_raw) if self.residual_gate else g_raw
         out = torch.where(stop_mask.unsqueeze(-1), g_all, h)
         return out, router_logits
 
     @torch.no_grad()
-    def compress_single_pulse(self, pulse_content: torch.Tensor) -> torch.Tensor:
+    def compress_single_pulse(
+        self,
+        pulse_content: torch.Tensor,
+        stop_state: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
         """
         Step-by-step inference counterpart matching `forward` exactly.
         `pulse_content`: [B, L, C] hidden states of the active pulse.
-        Returns `g_k`: [B, 1, C].
+        `stop_state`:    [B, 1, C] current [STOP] hidden state (used when residual_gate=True).
+        Returns `g_k`:   [B, 1, C].
         """
         r = torch.sigmoid(self.router(pulse_content))  # [B, L, 1]
         grab_w = r / (r.sum(dim=1, keepdim=True) + 1e-6)
@@ -189,7 +221,10 @@ class VectorizedSpotFlowCompressionGate(nn.Module):
 
         h_grab = (grab_w * pulse_content).sum(dim=1, keepdim=True)
         h_flow = (flow_w * pulse_content).sum(dim=1, keepdim=True)
-        return self.norm(self.w_grab(h_grab) + torch.tanh(self.w_flow(h_flow)) * h_grab)
+        g_raw = self.norm(self.w_grab(h_grab) + torch.tanh(self.w_flow(h_flow)) * h_grab)
+        if self.residual_gate and stop_state is not None:
+            return stop_state + self.gate_alpha * g_raw
+        return g_raw
 
 
 class UnifiedGPT2Attention(nn.Module):
@@ -290,7 +325,12 @@ class UnifiedGPT2Block(nn.Module):
         self.ln_1 = nn.LayerNorm(config.n_embd)
         self.attn = UnifiedGPT2Attention(config)
         self.compression_gate = (
-            VectorizedSpotFlowCompressionGate(config.n_embd, bias=config.bias)
+            VectorizedSpotFlowCompressionGate(
+                config.n_embd,
+                bias=config.bias,
+                residual_gate=config.residual_gate,
+                gate_init_scale=config.gate_init_scale,
+            )
             if config.attention_mode == "spot_flow"
             else None
         )
@@ -326,7 +366,7 @@ class UnifiedGPT2Block(nn.Module):
         if self.compression_gate is not None:
             if is_stop:
                 pool_src = torch.cat(pulse_buffer, dim=1) if pulse_buffer else h_step
-                h_step = self.compression_gate.compress_single_pulse(pool_src)
+                h_step = self.compression_gate.compress_single_pulse(pool_src, stop_state=h_step)
                 pulse_buffer = []
             else:
                 pulse_buffer.append(h_step)
@@ -377,10 +417,13 @@ class SpotFlowGPT2(nn.Module):
         dropout: float = 0.1,
         role_loss_weight: float = 0.5,
         role_pos_weight: float = 0.30,
+        residual_gate: bool = True,
+        gate_init_scale: float = 0.0,
     ) -> "SpotFlowGPT2":
         """
         Initializes a matched SpotFlowGPT2 directly from HuggingFace pretrained GPT-2
-        (e.g., `gpt2` 124M), expanding token embeddings by +1 row for `[STOP]`.
+        (e.g., `gpt2` 124M), expanding token embeddings by +1 row for `[STOP]` and
+        defaulting to zero-init residual SpotFlowCompressionGate to avoid step-0 shock.
         """
         from transformers import GPT2LMHeadModel
 
@@ -399,6 +442,8 @@ class SpotFlowGPT2(nn.Module):
             attention_mode=attention_mode,
             role_loss_weight=role_loss_weight,
             role_pos_weight=role_pos_weight,
+            residual_gate=residual_gate,
+            gate_init_scale=gate_init_scale,
         )
         model = cls(cfg)
         sd = model.state_dict()
@@ -436,6 +481,7 @@ class SpotFlowGPT2(nn.Module):
         targets: Optional[torch.Tensor] = None,
         role_labels: Optional[torch.Tensor] = None,
         role_valid: Optional[torch.Tensor] = None,
+        evict_penalty: float = float("-inf"),
     ) -> Dict[str, Optional[torch.Tensor]]:
         device = idx.device
         _, t = idx.size()
@@ -447,7 +493,9 @@ class SpotFlowGPT2(nn.Module):
         if self.config.attention_mode == "causal":
             attn_mask = build_causal_mask(t, device=device, dtype=x.dtype)
         else:
-            attn_mask = build_pulse_bounded_mask(pulse_ids, stop_mask, dtype=x.dtype)
+            attn_mask = build_pulse_bounded_mask(
+                pulse_ids, stop_mask, dtype=x.dtype, evict_penalty=evict_penalty
+            )
 
         router_logits_all = []
         for block in self.transformer.h:
@@ -593,44 +641,49 @@ class SpotFlowGPT2(nn.Module):
 
 def verify_parallel_vs_kv_equivalence() -> float:
     """
-    Rigorous self-test verifying that parallel M_pulse + CompressionGate
-    produces identical logits to step-by-step physical KV-cache eviction.
+    Rigorous self-test verifying that BOTH standard and residual-gated parallel
+    M_pulse + CompressionGate produce identical logits to physical KV-cache eviction.
     """
-    torch.manual_seed(0)
-    cfg = SpotFlowGPT2Config(
-        vocab_size=64,
-        stop_token_id=63,
-        block_size=32,
-        n_layer=3,
-        n_head=4,
-        n_embd=32,
-        dropout=0.0,
-        attention_mode="spot_flow",
-    )
-    model = SpotFlowGPT2(cfg)
-    model.eval()
+    max_diff = 0.0
+    for residual_gate, gate_init in ((False, 0.0), (True, 0.35)):
+        torch.manual_seed(0)
+        cfg = SpotFlowGPT2Config(
+            vocab_size=64,
+            stop_token_id=63,
+            block_size=32,
+            n_layer=3,
+            n_head=4,
+            n_embd=32,
+            dropout=0.0,
+            attention_mode="spot_flow",
+            residual_gate=residual_gate,
+            gate_init_scale=gate_init,
+        )
+        model = SpotFlowGPT2(cfg)
+        model.eval()
 
-    seq = [5, 12, 8, 63, 19, 4, 21, 7, 63, 11, 2, 14]
-    pulse_ids = torch.tensor([[0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2]], dtype=torch.long)
-    stop_mask = torch.tensor([[t == 63 for t in seq]], dtype=torch.bool)
-    idx = torch.tensor([seq], dtype=torch.long)
+        seq = [5, 12, 8, 63, 19, 4, 21, 7, 63, 11, 2, 14]
+        pulse_ids = torch.tensor([[0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2]], dtype=torch.long)
+        stop_mask = torch.tensor([[t == 63 for t in seq]], dtype=torch.bool)
+        idx = torch.tensor([seq], dtype=torch.long)
 
-    with torch.no_grad():
-        par_logits = model(idx, pulse_ids, stop_mask)["logits"]
+        with torch.no_grad():
+            par_logits = model(idx, pulse_ids, stop_mask)["logits"]
 
-        caches = [LayerKVCache() for _ in range(cfg.n_layer)]
-        buffers: List[List[torch.Tensor]] = [[] for _ in range(cfg.n_layer)]
-        step_logits = []
-        for pos_i, tok_id in enumerate(seq):
-            x_s = model.transformer.wte(torch.tensor([[tok_id]])) + model.transformer.wpe(torch.tensor([pos_i]))
-            is_stop = tok_id == cfg.stop_token_id
-            for l_i, block in enumerate(model.transformer.h):
-                x_s, caches[l_i], buffers[l_i] = block.step(x_s, is_stop, caches[l_i], buffers[l_i])
-            step_logits.append(model.lm_head(model.transformer.ln_f(x_s)))
-        step_logits_t = torch.cat(step_logits, dim=1)
+            caches = [LayerKVCache() for _ in range(cfg.n_layer)]
+            buffers: List[List[torch.Tensor]] = [[] for _ in range(cfg.n_layer)]
+            step_logits = []
+            for pos_i, tok_id in enumerate(seq):
+                x_s = model.transformer.wte(torch.tensor([[tok_id]])) + model.transformer.wpe(torch.tensor([pos_i]))
+                is_stop = tok_id == cfg.stop_token_id
+                for l_i, block in enumerate(model.transformer.h):
+                    x_s, caches[l_i], buffers[l_i] = block.step(x_s, is_stop, caches[l_i], buffers[l_i])
+                step_logits.append(model.lm_head(model.transformer.ln_f(x_s)))
+            step_logits_t = torch.cat(step_logits, dim=1)
 
-    max_diff = float((par_logits - step_logits_t).abs().max().item())
-    assert max_diff < 1e-4, f"Parallel vs KV-reset mismatch: {max_diff}"
+        diff = float((par_logits - step_logits_t).abs().max().item())
+        assert diff < 1e-4, f"Parallel vs KV-reset mismatch (residual_gate={residual_gate}): {diff}"
+        max_diff = max(max_diff, diff)
     return max_diff
 
 

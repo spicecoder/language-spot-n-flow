@@ -270,12 +270,29 @@ def distinct_n(token_ids: List[int], n: int = 2) -> float:
 
 class PureAdamW:
     """
-    Exact decoupled AdamW optimizer without triggering torch._dynamo/onnx imports
-    on PyTorch 2.2 environments where ml_dtypes/onnx versions mismatch.
+    Exact decoupled AdamW optimizer supporting per-parameter LR multipliers
+    (e.g. higher LR on newly initialized SpotFlowCompressionGate weights when
+    adapting pretrained GPT-2), without triggering torch._dynamo/onnx imports.
     """
 
-    def __init__(self, params, lr: float = 1e-3, betas=(0.9, 0.95), eps: float = 1e-8, weight_decay: float = 0.05):
-        self.params = [p for p in params if p.requires_grad]
+    def __init__(
+        self,
+        named_params,
+        lr: float = 1e-3,
+        betas=(0.9, 0.95),
+        eps: float = 1e-8,
+        weight_decay: float = 0.05,
+        gate_lr_mult: float = 1.0,
+    ):
+        self.params = []
+        self.lr_mults = []
+        for name, p in named_params:
+            if not p.requires_grad:
+                continue
+            self.params.append(p)
+            mult = gate_lr_mult if "compression_gate" in name else 1.0
+            self.lr_mults.append(mult)
+
         self.lr = lr
         self.beta1, self.beta2 = betas
         self.eps = eps
@@ -296,17 +313,33 @@ class PureAdamW:
         self.step_num += 1
         bc1 = 1.0 - self.beta1 ** self.step_num
         bc2 = 1.0 - self.beta2 ** self.step_num
-        for p, m, v in zip(self.params, self.m, self.v):
+        for p, m, v, mult in zip(self.params, self.m, self.v, self.lr_mults):
             if p.grad is None:
                 continue
+            eff_lr = self.lr * mult
             g = p.grad
             if self.weight_decay != 0.0 and p.ndim >= 2:
-                p.mul_(1.0 - self.lr * self.weight_decay)
+                p.mul_(1.0 - eff_lr * self.weight_decay)
             m.mul_(self.beta1).add_(g, alpha=1.0 - self.beta1)
             v.mul_(self.beta2).addcmul_(g, g, value=1.0 - self.beta2)
-            step_size = self.lr / bc1
+            step_size = eff_lr / bc1
             denom = (v.sqrt() / math.sqrt(bc2)).add_(self.eps)
             p.addcdiv_(m, denom, value=-step_size)
+
+
+def get_evict_penalty(step: int, anneal_steps: int) -> float:
+    """
+    Progressive mask annealing schedule for retrofitting dense-pretrained LLMs:
+      - step 0 -> 0.0 (starts identical to causal attention; zero step-0 shock)
+      - steps 1..anneal_steps -> smoothly ramps additive penalty down to -14.0
+      - step > anneal_steps -> hard -inf (full M_pulse eviction)
+    Validation and generation ALWAYS use hard -inf.
+    """
+    if anneal_steps <= 0 or step >= anneal_steps:
+        return float("-inf")
+    frac = step / float(anneal_steps)
+    # Quadratic ramp gives gentle initial migration, then strong suppression before snap to -inf
+    return -14.0 * (frac * frac)
 
 
 def get_lr(step: int, max_steps: int, base_lr: float, warmup_steps: int) -> float:
@@ -336,6 +369,11 @@ def train_and_evaluate_arm(
     np.random.seed(args.seed)
 
     role_pos_weight = args.role_pos_weight if args.role_pos_weight > 0 else auto_pos_weight
+    use_residual_gate = args.residual_gate if args.residual_gate is not None else (args.init_from == "gpt2")
+    gate_lr_mult = args.gate_lr_mult if args.gate_lr_mult > 0 else (8.0 if args.init_from == "gpt2" else 1.0)
+    anneal_steps = args.mask_anneal_steps if args.mask_anneal_steps >= 0 else (
+        int(args.steps * 0.30) if (args.init_from == "gpt2" and arm != "causal") else 0
+    )
 
     if args.init_from == "gpt2":
         model = SpotFlowGPT2.from_pretrained_gpt2(
@@ -344,6 +382,8 @@ def train_and_evaluate_arm(
             dropout=args.dropout,
             role_loss_weight=args.role_loss_weight,
             role_pos_weight=role_pos_weight,
+            residual_gate=use_residual_gate,
+            gate_init_scale=0.0,
         )
         block_size = min(args.block_size, model.config.block_size)
     else:
@@ -359,16 +399,34 @@ def train_and_evaluate_arm(
             attention_mode=arm,
             role_loss_weight=args.role_loss_weight,
             role_pos_weight=role_pos_weight,
+            residual_gate=use_residual_gate,
+            gate_init_scale=0.0,
         )
         model = SpotFlowGPT2(cfg)
         block_size = args.block_size
 
     model = model.to(device)
     param_count = model.param_count()
-    pw_note = f" | role_pos_weight={role_pos_weight:.3f}" if arm == "spot_flow" else ""
-    print(f"  Parameters: {param_count:,} | block_size={block_size} | steps={args.steps} | batch={args.batch_size}{pw_note}")
+    extra_notes = []
+    if arm == "spot_flow":
+        extra_notes.append(f"residual_gate={use_residual_gate}")
+        extra_notes.append(f"gate_lr_mult={gate_lr_mult:g}x")
+        extra_notes.append(f"pos_w={role_pos_weight:.3f}")
+    if arm != "causal" and anneal_steps > 0:
+        extra_notes.append(f"mask_anneal={anneal_steps} steps")
+    extra_str = (" | " + " | ".join(extra_notes)) if extra_notes else ""
+    print(
+        f"  Parameters: {param_count:,} | arch={model.config.n_layer}L/{model.config.n_head}H/{model.config.n_embd}D | "
+        f"block_size={block_size} | steps={args.steps} | batch={args.batch_size}{extra_str}"
+    )
 
-    optimizer = PureAdamW(model.parameters(), lr=args.lr, weight_decay=0.05, betas=(0.9, 0.95))
+    optimizer = PureAdamW(
+        model.named_parameters(),
+        lr=args.lr,
+        weight_decay=0.05,
+        betas=(0.9, 0.95),
+        gate_lr_mult=gate_lr_mult,
+    )
     train_rng = torch.Generator()
     train_rng.manual_seed(args.seed)
 
@@ -391,6 +449,7 @@ def train_and_evaluate_arm(
         model.train()
         optimizer.lr = get_lr(step - 1, args.steps, args.lr, warmup_steps)
 
+        evict_pen = get_evict_penalty(step - 1, anneal_steps) if arm != "causal" else float("-inf")
         batch = sample_batch(train_data, args.batch_size, block_size, device, train_rng)
         optimizer.zero_grad(set_to_none=True)
         out = model(
@@ -400,6 +459,7 @@ def train_and_evaluate_arm(
             targets=batch["y"],
             role_labels=batch["role_labels"],
             role_valid=batch["role_valid"],
+            evict_penalty=evict_pen,
         )
         loss = out["loss"]
         loss.backward()
@@ -478,6 +538,15 @@ def train_and_evaluate_arm(
     return {
         "arm": arm,
         "param_count": param_count,
+        "arch": {
+            "n_layer": model.config.n_layer,
+            "n_head": model.config.n_head,
+            "n_embd": model.config.n_embd,
+            "block_size": block_size,
+            "residual_gate": use_residual_gate,
+            "gate_lr_mult": gate_lr_mult,
+            "mask_anneal_steps": anneal_steps,
+        },
         "train_elapsed_sec": train_elapsed,
         "final": final_metrics,
         "history": history,
@@ -592,12 +661,23 @@ def write_markdown_report(
 ):
     causal_kv = arm_results.get("causal", {}).get("generation_summary", {}).get("avg_mean_kv")
 
+    first_arch = next(iter(arm_results.values())).get("arch", {})
+    n_l = first_arch.get("n_layer", args.n_layer)
+    n_h = first_arch.get("n_head", args.n_head)
+    n_e = first_arch.get("n_embd", args.n_embd)
+    bs = first_arch.get("block_size", args.block_size)
+    sf_arch = arm_results.get("spot_flow", {}).get("arch", first_arch)
+    retrofit_note = (
+        f" | **Retrofit Controls:** `residual_gate={sf_arch.get('residual_gate')}`, "
+        f"`mask_anneal_steps={sf_arch.get('mask_anneal_steps')}`, `gate_lr_mult={sf_arch.get('gate_lr_mult')}x`"
+    )
+
     lines = [
         f"# Spot [Grab] & Flow vs. Standard Causal GPT-2 — Benchmark Report",
         "",
         f"- **Dataset:** `{meta['dataset']}` (`{meta['num_units']:,}` units, `{meta['total_tokens']:,}` GPT-2 BPE tokens, `{meta['total_pulses']:,}` pulses)",
         f"- **Parser Mode:** `{meta['parser_mode']}` | **Mean Grabs/Pulse:** `{meta['mean_grabs_per_pulse']}` (`{meta['pct_pulses_le_4_grabs']}%` within <= 4 Grabs ceiling) | **Mean Tokens/Pulse:** `{meta['mean_tokens_per_pulse']}`",
-        f"- **Model Init:** `{args.init_from}` (`n_layer={args.n_layer}`, `n_head={args.n_head}`, `n_embd={args.n_embd}`, `block_size={args.block_size}`, `steps={args.steps}`)",
+        f"- **Model Init:** `{args.init_from}` (`n_layer={n_l}`, `n_head={n_h}`, `n_embd={n_e}`, `block_size={bs}`, `steps={args.steps}`){retrofit_note}",
         f"- **Attention Sparsity (`M_pulse` on Val Split):** **`{sparsity_stats['attention_pruned_pct']}%`** of standard causal attention pairs pruned (`{sparsity_stats['effective_attention_density_pct']}%` active)",
         f"- **Parallel vs. Physical KV-Eviction Equivalence Self-Test:** PASS (`max_abs_diff = {equiv_diff:.2e}`)",
         "",
@@ -704,6 +784,10 @@ def main():
     ap.add_argument("--lr", type=float, default=6e-4)
     ap.add_argument("--role-loss-weight", type=float, default=0.5)
     ap.add_argument("--role-pos-weight", type=float, default=0.0, help="<=0 auto-computes flow/grab balance ratio")
+    ap.add_argument("--residual-gate", dest="residual_gate", action="store_true", default=None, help="Force zero-init residual CompressionGate (auto True for --init-from gpt2)")
+    ap.add_argument("--no-residual-gate", dest="residual_gate", action="store_false", help="Force direct overwrite CompressionGate")
+    ap.add_argument("--mask-anneal-steps", type=int, default=-1, help="Progressive mask annealing steps (-1 auto: 30% of steps for pretrained gpt2, 0 for scratch)")
+    ap.add_argument("--gate-lr-mult", type=float, default=0.0, help="LR multiplier for CompressionGate params (<=0 auto: 8x for pretrained gpt2, 1x for scratch)")
     ap.add_argument("--gen-tokens", type=int, default=80)
     ap.add_argument("--temperature", type=float, default=0.8)
     ap.add_argument("--top-k", type=int, default=40)
