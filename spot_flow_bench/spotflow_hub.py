@@ -229,6 +229,8 @@ def publish_adapter_to_hf(
     )
 
     sf_config = {
+        "model_type": "spotflow_adapter",
+        "architectures": ["ModernSpotFlowWrapper"],
         "format": "spotflow_adapter_v1",
         "adapter_file": adapter_filename,
         "base_model": meta.get("base_model"),
@@ -257,18 +259,26 @@ def publish_adapter_to_hf(
 
     with tempfile.TemporaryDirectory() as tmpd:
         readme_path = os.path.join(tmpd, "README.md")
-        cfg_path = os.path.join(tmpd, "spotflow_config.json")
+        cfg_path = os.path.join(tmpd, "config.json")
         with open(readme_path, "w", encoding="utf-8") as f:
             f.write(card_md)
         with open(cfg_path, "w", encoding="utf-8") as f:
             json.dump(sf_config, f, indent=2)
 
+        # Uploading standard `config.json` enables automatic Hugging Face "Downloads last month" stats!
+        api.upload_file(
+            path_or_fileobj=cfg_path,
+            path_in_repo="config.json",
+            repo_id=repo_id,
+            repo_type="model",
+            commit_message="Add config.json for HF Hub download stats & manifest",
+        )
         api.upload_file(
             path_or_fileobj=cfg_path,
             path_in_repo="spotflow_config.json",
             repo_id=repo_id,
             repo_type="model",
-            commit_message="Add spotflow_config.json manifest",
+            commit_message="Update spotflow_config.json manifest",
         )
         api.upload_file(
             path_or_fileobj=readme_path,
@@ -313,14 +323,17 @@ def download_hf_adapter(hf_spec: str, token: Optional[str] = None) -> str:
         print(f"[HF Hub] Downloading {explicit_file} from {repo_id}...")
         return hf_hub_download(repo_id=repo_id, filename=explicit_file, token=tok)
 
-    # Try spotflow_config.json first to locate exact .pt filename
+    # Fetch `config.json` first so Hugging Face Hub automatically tracks download stats
     adapter_file = None
-    try:
-        cfg_local = hf_hub_download(repo_id=repo_id, filename="spotflow_config.json", token=tok)
-        with open(cfg_local, "r", encoding="utf-8") as f:
-            adapter_file = json.load(f).get("adapter_file")
-    except Exception:
-        pass
+    for cfg_name in ("config.json", "spotflow_config.json"):
+        try:
+            cfg_local = hf_hub_download(repo_id=repo_id, filename=cfg_name, token=tok)
+            with open(cfg_local, "r", encoding="utf-8") as f:
+                adapter_file = json.load(f).get("adapter_file")
+            if adapter_file:
+                break
+        except Exception:
+            continue
 
     if not adapter_file:
         api = HfApi(token=tok)
