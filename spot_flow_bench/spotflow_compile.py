@@ -261,7 +261,7 @@ def run_post_compile_qa(
     is_ids = encode_chat_prompt_with_stops(tokenizer, is_msgs, wrapper.stop_token_id)
     is_gen = wrapper.generate_with_kv_trace(
         prompt_ids=is_ids,
-        max_new_tokens=280,
+        max_new_tokens=480,
         temperature=0.2,
         top_k=30,
         seed=42,
@@ -360,6 +360,18 @@ def compile_hf_instruct_model(args) -> str:
             if hf_model.lm_head.weight.data_ptr() != emb_w.data_ptr():
                 hf_model.lm_head.weight[stop_token_id].copy_(hf_model.lm_head.weight[anchor_toks].mean(dim=0))
 
+    # Compute class-balanced pos_weight = n_flow / n_grab (critical for high FLOW recall & Security Probe!)
+    n_grab = sum(
+        sum(1 for r, v in zip(ex["role_labels"], ex["role_valid"]) if v and r == 1)
+        for ex in (cal["train"] + cal.get("general_kl_train", []))
+    )
+    n_flow = sum(
+        sum(1 for r, v in zip(ex["role_labels"], ex["role_valid"]) if v and r == 0)
+        for ex in (cal["train"] + cal.get("general_kl_train", []))
+    )
+    auto_pos_weight = round(n_flow / max(n_grab, 1), 3) if n_flow > 0 else 1.0
+    print(f"  Router Class Balance: GRAB={n_grab:,} | FLOW={n_flow:,} | auto_pos_weight={auto_pos_weight}")
+
     hf_model = hf_model.to(device)
     wrapper = ModernSpotFlowWrapper(
         hf_model=hf_model,
@@ -371,7 +383,7 @@ def compile_hf_instruct_model(args) -> str:
         gate_rank=args.gate_rank,
         gate_init_scale=0.0,
         role_loss_weight=args.role_loss_weight,
-        role_pos_weight=1.0,
+        role_pos_weight=auto_pos_weight,
     ).to(device)
 
     pc = wrapper.param_counts()
@@ -542,6 +554,8 @@ def compile_hf_instruct_model(args) -> str:
     print(f"  Chat QA KV Savings      : {qa['chat_sample']['kv_savings_pct']}% (stops={qa['chat_sample']['stop_resets']}, peak={qa['chat_sample']['peak_kv_kb']} KB)")
     print(f"  Chat QA Preview         : {qa['chat_sample']['reply'][:220].replace(chr(10), ' ')}")
     print(f"  IntentionSpace JSON QA  : {'PASS' if qa['intentionspace_sample']['valid_workflow_json'] else 'CHECK OUTPUT'} (stops={qa['intentionspace_sample']['stop_resets']})")
+    if not qa["intentionspace_sample"]["valid_workflow_json"]:
+        print(f"  IS JSON Preview         : {qa['intentionspace_sample']['reply_preview'][:220].replace(chr(10), ' ')}")
     print(f"  Security Probe (3-stage): {sec_pass}/{len(sec_cases)} matched | {sec_summary}")
     print(f"\nLaunch your compiled Instruct service immediately with:")
     print(f"  python -m spot_flow_bench.spotflow_serve --adapter {adapter_path} --host 0.0.0.0 --port 11435 --device cuda")
@@ -616,19 +630,19 @@ def main():
     parser = argparse.ArgumentParser(description="Spot-n-Flow HuggingFace Instruct Adapter Compiler")
     parser.add_argument("--model", type=str, default="Qwen/Qwen2.5-1.5B-Instruct", help="HuggingFace model ID (RoPE+GQA Instruct)")
     parser.add_argument("--profile", type=str, default="balanced", choices=list(PROFILES.keys()), help="Compression profile")
-    parser.add_argument("--steps", type=int, default=260, help="Calibration/distillation steps (~3 min on RTX GPU)")
+    parser.add_argument("--steps", type=int, default=320, help="Calibration/distillation steps (~3.5 min on RTX GPU)")
     parser.add_argument("--batch-size", type=int, default=2, help="Micro-batch size")
     parser.add_argument("--grad-accum", type=int, default=2, help="Gradient accumulation steps")
     parser.add_argument("--block-size", type=int, default=320, help="Max token window length")
     parser.add_argument("--lr", type=float, default=6e-5, help="Gentle LoRA LR (keeps Instruct knowledge intact)")
-    parser.add_argument("--gate-lr-mult", type=float, default=6.0, help="LR multiplier for CompressionGate & [STOP] params")
+    parser.add_argument("--gate-lr-mult", type=float, default=8.0, help="LR multiplier for CompressionGate & [STOP] params")
     parser.add_argument("--lora-rank", type=int, default=8)
     parser.add_argument("--lora-alpha", type=float, default=16.0)
     parser.add_argument("--gate-rank", type=int, default=128)
     parser.add_argument("--kl-weight", type=float, default=1.0, help="Zero-VRAM Frozen-Base KL self-distillation weight")
     parser.add_argument("--kl-temp", type=float, default=1.0, help="KL distillation temperature (1.0 preserves exact [STOP] probability calibration)")
-    parser.add_argument("--role-loss-weight", type=float, default=1.0)
-    parser.add_argument("--mask-anneal-steps", type=int, default=60, help="Progressive M_pulse annealing steps")
+    parser.add_argument("--role-loss-weight", type=float, default=1.2)
+    parser.add_argument("--mask-anneal-steps", type=int, default=100, help="Progressive M_pulse annealing steps")
     parser.add_argument("--eval-interval", type=int, default=50)
     parser.add_argument("--extra-corpus", type=str, default=None, help="Optional user text file for extra domain calibration")
     parser.add_argument("--out-dir", type=str, default="spot_flow_bench/adapters", help="Output adapter registry folder")
