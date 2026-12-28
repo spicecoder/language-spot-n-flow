@@ -429,12 +429,12 @@ def compile_hf_instruct_model(args) -> str:
             if use_general_kl:
                 batch = [rng.choice(general_pool) for _ in range(args.batch_size)]
                 c_ce_w = 0.0
-                s_ce_w = 1.5
+                s_ce_w = 1.0
                 kl_w = max(args.kl_weight, 1.0)
             else:
                 batch = [rng.choice(train_pool) for _ in range(args.batch_size)]
-                c_ce_w = 0.6
-                s_ce_w = 1.5
+                c_ce_w = 0.5
+                s_ce_w = 1.0
                 kl_w = args.kl_weight
 
             x, y, pids, smsk, rlab, rval = collate_padded_batch(batch, pad_token_id, device)
@@ -616,18 +616,18 @@ def main():
     parser = argparse.ArgumentParser(description="Spot-n-Flow HuggingFace Instruct Adapter Compiler")
     parser.add_argument("--model", type=str, default="Qwen/Qwen2.5-1.5B-Instruct", help="HuggingFace model ID (RoPE+GQA Instruct)")
     parser.add_argument("--profile", type=str, default="balanced", choices=list(PROFILES.keys()), help="Compression profile")
-    parser.add_argument("--steps", type=int, default=220, help="Calibration/distillation steps (220 takes ~3 min on RTX GPU)")
+    parser.add_argument("--steps", type=int, default=260, help="Calibration/distillation steps (~3 min on RTX GPU)")
     parser.add_argument("--batch-size", type=int, default=2, help="Micro-batch size")
     parser.add_argument("--grad-accum", type=int, default=2, help="Gradient accumulation steps")
     parser.add_argument("--block-size", type=int, default=320, help="Max token window length")
     parser.add_argument("--lr", type=float, default=6e-5, help="Gentle LoRA LR (keeps Instruct knowledge intact)")
-    parser.add_argument("--gate-lr-mult", type=float, default=8.0, help="LR multiplier for CompressionGate & [STOP] params")
+    parser.add_argument("--gate-lr-mult", type=float, default=6.0, help="LR multiplier for CompressionGate & [STOP] params")
     parser.add_argument("--lora-rank", type=int, default=8)
     parser.add_argument("--lora-alpha", type=float, default=16.0)
     parser.add_argument("--gate-rank", type=int, default=128)
     parser.add_argument("--kl-weight", type=float, default=1.0, help="Zero-VRAM Frozen-Base KL self-distillation weight")
-    parser.add_argument("--kl-temp", type=float, default=1.5, help="KL distillation temperature")
-    parser.add_argument("--role-loss-weight", type=float, default=0.5)
+    parser.add_argument("--kl-temp", type=float, default=1.0, help="KL distillation temperature (1.0 preserves exact [STOP] probability calibration)")
+    parser.add_argument("--role-loss-weight", type=float, default=1.0)
     parser.add_argument("--mask-anneal-steps", type=int, default=60, help="Progressive M_pulse annealing steps")
     parser.add_argument("--eval-interval", type=int, default=50)
     parser.add_argument("--extra-corpus", type=str, default=None, help="Optional user text file for extra domain calibration")

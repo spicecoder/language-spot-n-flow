@@ -550,39 +550,57 @@ class ModernSpotFlowWrapper(nn.Module):
             else:
                 content_lm_loss = lm_loss
 
+            # Exact token-proportion weighting (never inflate rare [STOP] mean by 25x!)
+            n_valid = max(int((targets != -1).sum().item()), 1)
             if content_ce_weight == 1.0 and stop_ce_weight == 1.0:
                 loss = lm_loss
             else:
                 stop_targets = targets.masked_fill(targets != self.stop_token_id, -1)
-                loss = content_lm_loss * content_ce_weight
-                if (stop_targets != -1).any() and stop_ce_weight > 0.0:
-                    stop_lm_loss = F.cross_entropy(
+                c_sum = (
+                    F.cross_entropy(
+                        logits_f32.view(-1, logits_f32.size(-1)),
+                        content_targets.view(-1),
+                        ignore_index=-1,
+                        reduction="sum",
+                    )
+                    if (content_targets != -1).any() and content_ce_weight > 0.0
+                    else logits_f32.sum() * 0.0
+                )
+                s_sum = (
+                    F.cross_entropy(
                         logits_f32.view(-1, logits_f32.size(-1)),
                         stop_targets.view(-1),
                         ignore_index=-1,
+                        reduction="sum",
                     )
-                    loss = loss + stop_ce_weight * stop_lm_loss
+                    if (stop_targets != -1).any() and stop_ce_weight > 0.0
+                    else logits_f32.sum() * 0.0
+                )
+                loss = (content_ce_weight * c_sum + stop_ce_weight * s_sum) / n_valid
+
             if (
                 teacher_logits is not None
                 and kl_weight > 0.0
                 and (content_targets != -1).any()
             ):
-                # KL(p_frozen_causal || p_spotflow) over original vocabulary tokens only
-                # Slice out stop_token_id column so softmax/log_softmax never hit 0 * (-inf) = NaN
+                # Full-vocab KL(p_frozen_causal_with_0_stop || p_spotflow_full):
+                # Placing exact 0.0 teacher mass on stop_token_id inside the full softmax
+                # (normalized over n_valid, matching stop_ce_weight) gives exact downward
+                # gradient on stop_logit_bias at every non-STOP word with zero NaN.
                 valid_pos = content_targets != -1
                 s_sel = logits_f32[valid_pos]
                 t_sel = teacher_logits.float()[valid_pos]
                 vocab_n = s_sel.size(-1)
+
+                t_prob_full = torch.zeros_like(s_sel)
                 if self.stop_token_id == vocab_n - 1:
-                    s_orig = s_sel[:, :-1]
-                    t_orig = t_sel[:, :-1]
+                    t_prob_full[:, :-1] = F.softmax(t_sel[:, :-1] / kl_temp, dim=-1)
                 else:
                     keep = torch.arange(vocab_n, device=device) != self.stop_token_id
-                    s_orig = s_sel[:, keep]
-                    t_orig = t_sel[:, keep]
-                t_prob = F.softmax(t_orig / kl_temp, dim=-1)
-                s_logp = F.log_softmax(s_orig / kl_temp, dim=-1)
-                kl_loss = F.kl_div(s_logp, t_prob, reduction="batchmean") * (kl_temp * kl_temp)
+                    t_prob_full[:, keep] = F.softmax(t_sel[:, keep] / kl_temp, dim=-1)
+
+                s_logp_full = F.log_softmax(s_sel / kl_temp, dim=-1)
+                kl_loss = (F.kl_div(s_logp_full, t_prob_full, reduction="sum") / n_valid) * (kl_temp * kl_temp)
                 loss = loss + kl_weight * kl_loss
 
             if (
@@ -722,6 +740,9 @@ class ModernSpotFlowWrapper(nn.Module):
         stopped_by_eos = False
         for _ in range(max_new_tokens):
             logits = self._project_logits(self.base.norm(x_step))[:, -1, :].float()
+            # Prevent degenerate back-to-back [STOP] tokens
+            if generated and generated[-1] == self.stop_token_id:
+                logits[:, self.stop_token_id] = float("-inf")
             if temperature <= 0:
                 next_tok = int(torch.argmax(logits, dim=-1).item())
             else:
