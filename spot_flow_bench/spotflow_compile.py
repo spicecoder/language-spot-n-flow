@@ -380,23 +380,12 @@ def compile_hf_instruct_model(args) -> str:
         f"({pc['trainable_pct']}%) | GQA={wrapper.num_heads}Q/{wrapper.num_kv_heads}KV"
     )
 
-    # Separate gate/stop params for faster warmup than LoRA
-    lora_params, gate_params = [], []
-    for name, p in wrapper.named_parameters():
-        if not p.requires_grad:
-            continue
-        if any(tag in name for tag in ("compression_gates", "stop_embed_delta", "stop_lm_head_delta", "stop_logit_bias")):
-            gate_params.append(p)
-        else:
-            lora_params.append(p)
-
     optimizer = PureAdamW(
-        [
-            {"params": lora_params, "lr_mult": 1.0},
-            {"params": gate_params, "lr_mult": args.gate_lr_mult},
-        ],
+        wrapper.named_parameters(),
         lr=args.lr,
         weight_decay=0.01,
+        betas=(0.9, 0.95),
+        gate_lr_mult=args.gate_lr_mult,
     )
 
     val0 = evaluate_instruct_val(wrapper, cal["val"], pad_token_id, device)
@@ -476,6 +465,10 @@ def compile_hf_instruct_model(args) -> str:
     adapter_filename = f"{safe_name}__{args.profile}.pt"
     adapter_path = os.path.join(args.out_dir, adapter_filename)
 
+    sec_cases = qa["security_probe"]
+    sec_summary = {c["name"]: f"{c['detected']} (expected {c['expected']})" for c in sec_cases}
+    sec_pass = sum(1 for c in sec_cases if c["detected"] == c["expected"])
+
     ckpt_meta = {
         "base_model": args.model,
         "profile": args.profile,
@@ -500,8 +493,8 @@ def compile_hf_instruct_model(args) -> str:
             "chat_stop_resets": qa["chat_sample"]["stop_resets"],
             "chat_peak_kv_kb": qa["chat_sample"]["peak_kv_kb"],
             "intentionspace_json_valid": qa["intentionspace_sample"]["valid_workflow_json"],
-            "security_verdict_exfil": qa["security_probe"]["exfiltration"]["verdict"],
-            "security_verdict_benign": qa["security_probe"]["benign"]["verdict"],
+            "security_probe_pass": f"{sec_pass}/{len(sec_cases)}",
+            "security_cases": sec_summary,
         },
         "adapter_state_dict": wrapper.export_adapter_state(),
     }
@@ -530,7 +523,7 @@ def compile_hf_instruct_model(args) -> str:
     print(f"  Val Content PPL         : {final_val['val_content_ppl']} | Val KL: {final_val['val_kl_div']} | Router BalAcc: {final_val['router_bal_acc']*100:.1f}%")
     print(f"  Chat QA KV Savings      : {qa['chat_sample']['kv_savings_pct']}% (stops={qa['chat_sample']['stop_resets']}, peak={qa['chat_sample']['peak_kv_kb']} KB)")
     print(f"  IntentionSpace JSON QA  : {'PASS' if qa['intentionspace_sample']['valid_workflow_json'] else 'CHECK OUTPUT'}")
-    print(f"  Security Probe (3-stage): Exfil={qa['security_probe']['exfiltration']['verdict']} | Benign={qa['security_probe']['benign']['verdict']}")
+    print(f"  Security Probe (3-stage): {sec_pass}/{len(sec_cases)} matched | {sec_summary}")
     print(f"\nLaunch your compiled Instruct service immediately with:")
     print(f"  python -m spot_flow_bench.spotflow_serve --adapter {adapter_path} --host 0.0.0.0 --port 11435 --device cuda")
     print("=" * 78)
@@ -568,24 +561,35 @@ def run_self_test():
         lora_rank=4,
         gate_rank=16,
     )
+    optimizer = PureAdamW(
+        wrapper.named_parameters(),
+        lr=1.5e-4,
+        weight_decay=0.01,
+        betas=(0.9, 0.95),
+        gate_lr_mult=6.0,
+    )
+    optimizer.zero_grad()
     x, y, pids, smsk, rlab, rval = collate_padded_batch(cal["train"][:2], pad_token_id=0, device=torch.device("cpu"))
     t_logits = wrapper.teacher_forward_causal(x)
     out = wrapper(x, pids, smsk, targets=y, role_labels=rlab, role_valid=rval, teacher_logits=t_logits, kl_weight=0.35)
     assert out["loss"] is not None and out["kl_loss"] is not None
     assert torch.isfinite(out["loss"]).item() and torch.isfinite(out["kl_loss"]).item(), f"Non-finite loss/KL: {out['loss']} / {out['kl_loss']}"
     out["loss"].backward()
+    torch.nn.utils.clip_grad_norm_([p for p in wrapper.parameters() if p.requires_grad], 1.0)
+    optimizer.step()
 
-    # Verify early EOS stop works cleanly
-    gen = wrapper.generate_with_kv_trace([5, 6, 7], max_new_tokens=16, temperature=0.5, eos_token_ids=[1])
-    assert "stopped_by_eos" in gen and gen["peak_kv"] > 0
+    val_ev = evaluate_instruct_val(wrapper, cal["val"][:2], pad_token_id=0, device=torch.device("cpu"))
+    assert val_ev["val_content_ppl"] > 0
+    qa = run_post_compile_qa(wrapper, tok, torch.device("cpu"), eos_ids=[1])
+    assert isinstance(qa["security_probe"], list) and len(qa["security_probe"]) >= 1
 
     sd = wrapper.export_adapter_state()
     assert any("compression_gates" in k for k in sd) and any("stop_lm_head_delta" in k for k in sd)
     print(
-        f"[PASS] spotflow_compile.py self-test passed | "
+        f"[PASS] spotflow_compile.py full end-to-end self-test passed | "
         f"train={cal['num_train_windows']} val={cal['num_val_windows']} | "
         f"loss={out['loss'].item():.4f} kl={out['kl_loss'].item():.4f} | "
-        f"exported_tensors={len(sd)}"
+        f"qa_sec_cases={len(qa['security_probe'])} | exported_tensors={len(sd)}"
     )
 
 
