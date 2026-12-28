@@ -132,3 +132,41 @@ When exposing the runtime on the public internet (for example, `https://llm.inte
    )
    print(resp.choices[0].message.content)
    ```
+
+---
+
+## Publishing & Sharing Adapters on Hugging Face Hub (Model Tree Visibility)
+
+Publishing a compiled `.pt` adapter to Hugging Face automatically links it into the official base model's **Model Tree** (via `base_model:` YAML metadata) and attaches an auto-generated Model Card with your live QA metrics and paper link.
+
+### Publish an Already-Compiled Adapter (No Retraining Needed)
+```bash
+# One-time login (or set HF_TOKEN env var)
+huggingface-cli login
+
+python -m spot_flow_bench.spotflow_hub publish \
+  --adapter spot_flow_bench/adapters/Qwen_Qwen2.5-1.5B-Instruct__balanced.pt \
+  --repo-id intentixlab/Qwen2.5-1.5B-Instruct-SpotFlow-Balanced
+```
+*(Optional: add `--zenodo-doi 10.5281/zenodo.xxxxxxx` or `--arxiv-id 2612.xxxxx`.)*
+
+### Or Compile & Publish in One Command
+```bash
+python -m spot_flow_bench.spotflow_compile \
+  --model Qwen/Qwen2.5-1.5B-Instruct \
+  --profile balanced \
+  --device cuda \
+  --push-to-hub intentixlab/Qwen2.5-1.5B-Instruct-SpotFlow-Balanced
+```
+
+### Serve Any Published Adapter Directly from Hugging Face Hub
+Any developer worldwide can now launch your published adapter in one line:
+```bash
+python -m spot_flow_bench.spotflow_serve \
+  --adapter hf://intentixlab/Qwen2.5-1.5B-Instruct-SpotFlow-Balanced \
+  --host 0.0.0.0 \
+  --port 11435 \
+  --device cuda \
+  --block-restricted
+```
+

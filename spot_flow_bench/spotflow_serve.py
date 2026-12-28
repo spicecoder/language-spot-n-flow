@@ -1021,13 +1021,14 @@ def run_self_test():
 
 def main():
     ap = argparse.ArgumentParser(description="Spot-n-Flow OpenAI/Ollama/IntentionSpace Serving Runtime")
-    ap.add_argument("--adapter", default="auto", help="Path to compiled '.pt' adapter or 'auto' for latest")
+    ap.add_argument("--adapter", default="auto", help="Local '.pt' path, 'auto', or 'hf://<org>/<repo>' from Hugging Face Hub")
     ap.add_argument("--model", default=None, help="Optional base HF model override (defaults to adapter metadata)")
     ap.add_argument("--host", default="0.0.0.0", help="Bind host (0.0.0.0 exposes to LAN / reverse proxy)")
     ap.add_argument("--port", type=int, default=11435, help="Port (default 11435, alongside Ollama's 11434)")
     ap.add_argument("--device", default="auto")
     ap.add_argument("--block-restricted", action="store_true", help="Refuse generation when Restricted Flow is detected")
     ap.add_argument("--api-key", default=os.environ.get("SPOTFLOW_API_KEY"), help="Optional Bearer token for public hosting")
+    ap.add_argument("--hf-token", default=os.environ.get("HF_TOKEN"), help="Optional HF token for private 'hf://' adapter repos")
     ap.add_argument("--self-test", action="store_true", help="Run offline HTTP self-test and exit")
     args = ap.parse_args()
 
@@ -1035,7 +1036,13 @@ def main():
         run_self_test()
         return
 
-    adapter_path = find_latest_adapter() if args.adapter == "auto" else args.adapter
+    if args.adapter == "auto":
+        adapter_path = find_latest_adapter()
+    elif args.adapter.startswith("hf://"):
+        from .spotflow_hub import download_hf_adapter
+        adapter_path = download_hf_adapter(args.adapter, token=args.hf_token)
+    else:
+        adapter_path = args.adapter
     print(f"[SpotFlow Serve] Using adapter: {adapter_path}")
     engine = SpotFlowServingEngine.from_adapter_checkpoint(
         adapter_path=adapter_path,

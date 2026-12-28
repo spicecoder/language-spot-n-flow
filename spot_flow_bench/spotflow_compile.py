@@ -615,6 +615,11 @@ def main():
     parser.add_argument("--out-dir", type=str, default="spot_flow_bench/adapters", help="Output adapter registry folder")
     parser.add_argument("--device", type=str, default="auto", choices=["auto", "cuda", "mps", "cpu"])
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--push-to-hub", type=str, default=None, help="Optional HF repo ID to publish adapter + Model Card (e.g. intentixlab/Qwen2.5-1.5B-Instruct-SpotFlow-Balanced)")
+    parser.add_argument("--hf-token", type=str, default=None, help="Optional HF write token (or set HF_TOKEN env var)")
+    parser.add_argument("--private", action="store_true", help="Create private HF Hub repo when using --push-to-hub")
+    parser.add_argument("--zenodo-doi", type=str, default=None, help="Optional Zenodo DOI to cite in the HF Model Card")
+    parser.add_argument("--arxiv-id", type=str, default=None, help="Optional arXiv ID (e.g. 2612.12345) for HF Paper Page linking")
     parser.add_argument("--self-test", action="store_true", help="Run offline compiler & KL distillation unit test")
     args = parser.parse_args()
 
@@ -622,7 +627,17 @@ def main():
         run_self_test()
         return
 
-    compile_hf_instruct_model(args)
+    adapter_path = compile_hf_instruct_model(args)
+    if args.push_to_hub:
+        from .spotflow_hub import publish_adapter_to_hf
+        publish_adapter_to_hf(
+            adapter_path=adapter_path,
+            repo_id=args.push_to_hub,
+            token=args.hf_token,
+            private=args.private,
+            zenodo_doi=args.zenodo_doi,
+            arxiv_id=args.arxiv_id,
+        )
 
 
 if __name__ == "__main__":
