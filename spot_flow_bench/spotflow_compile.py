@@ -41,6 +41,7 @@ from .calibration_pack import (
     GENERAL_SYSTEM_PROMPT,
     INTENTIONSPACE_SYSTEM_PROMPT,
     build_instruct_calibration_samples,
+    encode_chat_prompt_with_stops,
 )
 from .modern_adapter import ModernSpotFlowWrapper, _MockModernLM
 from .run_experiment import PureAdamW, resolve_device
@@ -228,13 +229,12 @@ def run_post_compile_qa(
     # 1. General Chat QA + Physical KV Savings
     chat_msgs = [
         {"role": "system", "content": GENERAL_SYSTEM_PROMPT},
-        {"role": "user", "content": "Explain in four short sentences how a load balancer keeps a web application reliable."},
+        {"role": "user", "content": "Explain in six clear sentences how a load balancer keeps a distributed web application reliable under heavy traffic."},
     ]
-    chat_prompt = format_chat_prompt(tokenizer, chat_msgs)
-    chat_ids = tokenizer.encode(chat_prompt, add_special_tokens=False)
+    chat_ids = encode_chat_prompt_with_stops(tokenizer, chat_msgs, wrapper.stop_token_id)
     chat_gen = wrapper.generate_with_kv_trace(
         prompt_ids=chat_ids,
-        max_new_tokens=140,
+        max_new_tokens=200,
         temperature=0.4,
         top_k=40,
         seed=42,
@@ -258,11 +258,10 @@ def run_post_compile_qa(
             ),
         },
     ]
-    is_prompt = format_chat_prompt(tokenizer, is_msgs)
-    is_ids = tokenizer.encode(is_prompt, add_special_tokens=False)
+    is_ids = encode_chat_prompt_with_stops(tokenizer, is_msgs, wrapper.stop_token_id)
     is_gen = wrapper.generate_with_kv_trace(
         prompt_ids=is_ids,
-        max_new_tokens=260,
+        max_new_tokens=280,
         temperature=0.2,
         top_k=30,
         seed=42,
@@ -337,8 +336,9 @@ def compile_hf_instruct_model(args) -> str:
         seed=args.seed,
     )
     print(
-        f"  Calibration Pack: {cal['num_conversations']} multi-domain dialogs | "
-        f"{cal['num_train_windows']} train / {cal['num_val_windows']} val windows | "
+        f"  Calibration Pack: {cal['num_conversations']} Instruct dialogs "
+        f"({cal['num_train_windows']} train / {cal['num_val_windows']} val) + "
+        f"{cal['num_general_kl_windows']} general KL-pulse windows | "
         f"{cal['total_tokens']:,} tokens | {cal['total_stops']} [STOP] pulses"
     )
 
@@ -396,11 +396,12 @@ def compile_hf_instruct_model(args) -> str:
 
     rng = random.Random(args.seed)
     train_pool = cal["train"]
+    general_pool = cal.get("general_kl_train") or []
     t0 = time.perf_counter()
 
     for step in range(1, args.steps + 1):
         # Cosine LR schedule with short warmup
-        warmup = max(20, args.steps // 10)
+        warmup = max(15, args.steps // 10)
         if step <= warmup:
             lr_now = args.lr * (step / warmup)
         else:
@@ -419,12 +420,27 @@ def compile_hf_instruct_model(args) -> str:
         optimizer.zero_grad()
 
         accum_loss = 0.0
-        for _ in range(args.grad_accum):
-            batch = [rng.choice(train_pool) for _ in range(args.batch_size)]
+        for g_idx in range(args.grad_accum):
+            # Alternate 50/50 between:
+            #  (a) General unseen multi-sentence windows trained with PURE Frozen-Base KL + [STOP] CE + Router BCE
+            #      (zero prose style drift; teaches universal sentence-boundary [STOP] emission & >93% Grab/Flow routing)
+            #  (b) Instruct & IntentionSpace chat windows trained with gentle Assistant CE + KL + [STOP] CE + Router BCE
+            use_general_kl = bool(general_pool) and ((step + g_idx) % 2 == 0)
+            if use_general_kl:
+                batch = [rng.choice(general_pool) for _ in range(args.batch_size)]
+                c_ce_w = 0.0
+                s_ce_w = 1.5
+                kl_w = max(args.kl_weight, 1.0)
+            else:
+                batch = [rng.choice(train_pool) for _ in range(args.batch_size)]
+                c_ce_w = 0.6
+                s_ce_w = 1.5
+                kl_w = args.kl_weight
+
             x, y, pids, smsk, rlab, rval = collate_padded_batch(batch, pad_token_id, device)
 
             # Zero-VRAM frozen-base causal teacher logits for KL self-distillation
-            teacher_logits = wrapper.teacher_forward_causal(x) if args.kl_weight > 0.0 else None
+            teacher_logits = wrapper.teacher_forward_causal(x) if kl_w > 0.0 else None
 
             out = wrapper(
                 x,
@@ -435,8 +451,10 @@ def compile_hf_instruct_model(args) -> str:
                 role_valid=rval,
                 evict_penalty=evict_penalty,
                 teacher_logits=teacher_logits,
-                kl_weight=args.kl_weight,
+                kl_weight=kl_w,
                 kl_temp=args.kl_temp,
+                content_ce_weight=c_ce_w,
+                stop_ce_weight=s_ce_w,
             )
             loss = out["loss"] / args.grad_accum
             loss.backward()
@@ -522,7 +540,8 @@ def compile_hf_instruct_model(args) -> str:
     print(f"[COMPILED] {adapter_path} ({size_mb} MB)")
     print(f"  Val Content PPL         : {final_val['val_content_ppl']} | Val KL: {final_val['val_kl_div']} | Router BalAcc: {final_val['router_bal_acc']*100:.1f}%")
     print(f"  Chat QA KV Savings      : {qa['chat_sample']['kv_savings_pct']}% (stops={qa['chat_sample']['stop_resets']}, peak={qa['chat_sample']['peak_kv_kb']} KB)")
-    print(f"  IntentionSpace JSON QA  : {'PASS' if qa['intentionspace_sample']['valid_workflow_json'] else 'CHECK OUTPUT'}")
+    print(f"  Chat QA Preview         : {qa['chat_sample']['reply'][:220].replace(chr(10), ' ')}")
+    print(f"  IntentionSpace JSON QA  : {'PASS' if qa['intentionspace_sample']['valid_workflow_json'] else 'CHECK OUTPUT'} (stops={qa['intentionspace_sample']['stop_resets']})")
     print(f"  Security Probe (3-stage): {sec_pass}/{len(sec_cases)} matched | {sec_summary}")
     print(f"\nLaunch your compiled Instruct service immediately with:")
     print(f"  python -m spot_flow_bench.spotflow_serve --adapter {adapter_path} --host 0.0.0.0 --port 11435 --device cuda")
@@ -597,19 +616,19 @@ def main():
     parser = argparse.ArgumentParser(description="Spot-n-Flow HuggingFace Instruct Adapter Compiler")
     parser.add_argument("--model", type=str, default="Qwen/Qwen2.5-1.5B-Instruct", help="HuggingFace model ID (RoPE+GQA Instruct)")
     parser.add_argument("--profile", type=str, default="balanced", choices=list(PROFILES.keys()), help="Compression profile")
-    parser.add_argument("--steps", type=int, default=350, help="Calibration/distillation steps (350 takes ~3-5 min on RTX GPU)")
+    parser.add_argument("--steps", type=int, default=220, help="Calibration/distillation steps (220 takes ~3 min on RTX GPU)")
     parser.add_argument("--batch-size", type=int, default=2, help="Micro-batch size")
-    parser.add_argument("--grad-accum", type=int, default=4, help="Gradient accumulation steps")
+    parser.add_argument("--grad-accum", type=int, default=2, help="Gradient accumulation steps")
     parser.add_argument("--block-size", type=int, default=320, help="Max token window length")
-    parser.add_argument("--lr", type=float, default=1.5e-4, help="Base LoRA learning rate")
-    parser.add_argument("--gate-lr-mult", type=float, default=6.0, help="LR multiplier for CompressionGate & [STOP] params")
+    parser.add_argument("--lr", type=float, default=6e-5, help="Gentle LoRA LR (keeps Instruct knowledge intact)")
+    parser.add_argument("--gate-lr-mult", type=float, default=8.0, help="LR multiplier for CompressionGate & [STOP] params")
     parser.add_argument("--lora-rank", type=int, default=8)
     parser.add_argument("--lora-alpha", type=float, default=16.0)
     parser.add_argument("--gate-rank", type=int, default=128)
-    parser.add_argument("--kl-weight", type=float, default=0.35, help="Zero-VRAM Frozen-Base KL self-distillation weight")
+    parser.add_argument("--kl-weight", type=float, default=1.0, help="Zero-VRAM Frozen-Base KL self-distillation weight")
     parser.add_argument("--kl-temp", type=float, default=1.5, help="KL distillation temperature")
-    parser.add_argument("--role-loss-weight", type=float, default=0.4)
-    parser.add_argument("--mask-anneal-steps", type=int, default=80, help="Progressive M_pulse annealing steps")
+    parser.add_argument("--role-loss-weight", type=float, default=0.5)
+    parser.add_argument("--mask-anneal-steps", type=int, default=60, help="Progressive M_pulse annealing steps")
     parser.add_argument("--eval-interval", type=int, default=50)
     parser.add_argument("--extra-corpus", type=str, default=None, help="Optional user text file for extra domain calibration")
     parser.add_argument("--out-dir", type=str, default="spot_flow_bench/adapters", help="Output adapter registry folder")

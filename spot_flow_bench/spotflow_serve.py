@@ -36,7 +36,7 @@ from typing import Dict, List, Optional
 
 import torch
 
-from .calibration_pack import INTENTIONSPACE_SYSTEM_PROMPT
+from .calibration_pack import INTENTIONSPACE_SYSTEM_PROMPT, encode_chat_prompt_with_stops
 from .modern_adapter import ModernSpotFlowWrapper
 from .run_experiment import resolve_device
 from .run_modern_experiment import (
@@ -364,11 +364,9 @@ class SpotFlowServingEngine:
             }
 
         if self.is_instruct:
-            prompt_str = format_chat_prompt(self.tokenizer, messages)
+            prompt_ids = encode_chat_prompt_with_stops(self.tokenizer, messages, self.wrapper.stop_token_id)
         else:
-            prompt_str = audit_text
-
-        prompt_ids = self.tokenizer.encode(prompt_str, add_special_tokens=False)
+            prompt_ids = self.tokenizer.encode(audit_text, add_special_tokens=False)
         if not prompt_ids:
             prompt_ids = [self.wrapper.stop_token_id]
 

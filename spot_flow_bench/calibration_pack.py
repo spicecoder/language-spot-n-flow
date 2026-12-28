@@ -22,6 +22,7 @@ Design choices:
 """
 
 import json
+import os
 import random
 import re
 from typing import Dict, List, Optional, Tuple
@@ -804,11 +805,76 @@ def _format_chat_turn_wrappers(tokenizer) -> Tuple[str, str, str, str, str, str]
     return "System: ", "\n", "User: ", "\n", "Assistant: ", "\n"
 
 
+def encode_chat_prompt_with_stops(
+    tokenizer,
+    messages: List[Dict],
+    stop_token_id: int,
+) -> List[int]:
+    """
+    Encodes a chat prompt using the EXACT same wrapper + sentence-boundary `[STOP]`
+    layout used during Spot-n-Flow Instruct compilation, eliminating train/test
+    mismatch and enabling physical KV-cache eviction during multi-sentence prefill.
+    """
+    sys_p, _, usr_p, _, ast_p, ast_s = _format_chat_turn_wrappers(tokenizer)
+    tok_ids: List[int] = []
+    p_id = 0
+
+    for m_idx, m in enumerate(messages):
+        role = m.get("role", "user")
+        content = str(m.get("content", "")).strip()
+        if role == "system":
+            if sys_p:
+                tok_ids.extend(tokenizer.encode(sys_p, add_special_tokens=False))
+            t, _, _, _, _, _, p_id = _encode_turn_with_spot_flow(
+                tokenizer, content, stop_token_id, p_id, compute_lm_loss=False
+            )
+            tok_ids.extend(t)
+        elif role == "user":
+            prefix = usr_p if m_idx <= 1 else (ast_s + usr_p.lstrip())
+            if prefix:
+                tok_ids.extend(tokenizer.encode(prefix, add_special_tokens=False))
+            t, _, _, _, _, _, p_id = _encode_turn_with_spot_flow(
+                tokenizer, content, stop_token_id, p_id, compute_lm_loss=False
+            )
+            tok_ids.extend(t)
+        elif role == "assistant":
+            if ast_p:
+                tok_ids.extend(tokenizer.encode(ast_p, add_special_tokens=False))
+            t, _, _, _, _, _, p_id = _encode_turn_with_spot_flow(
+                tokenizer, content, stop_token_id, p_id, compute_lm_loss=False
+            )
+            tok_ids.extend(t)
+            if ast_s:
+                tok_ids.extend(tokenizer.encode(ast_s, add_special_tokens=False))
+
+    if ast_p:
+        tok_ids.extend(tokenizer.encode(ast_p, add_special_tokens=False))
+    return tok_ids
+
+
+def _load_bundled_general_prose(max_chars: int = 160_000) -> Optional[str]:
+    """Loads bundled public-domain English sentences for zero-download KL-pulse calibration."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates = [
+        os.path.join(here, "corpora", "russell_collection.txt"),
+        os.path.join(here, "corpora", "russell.txt"),
+    ]
+    for path in candidates:
+        if os.path.isfile(path):
+            with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                txt = f.read(max_chars)
+            if len(txt.strip()) > 2000:
+                return txt
+    return None
+
+
 def build_instruct_calibration_samples(
     tokenizer,
     stop_token_id: int,
     block_size: int = 256,
     extra_text: Optional[str] = None,
+    include_general_kl_pool: bool = True,
+    max_general_windows: int = 200,
     seed: int = 42,
 ) -> Dict:
     """
@@ -946,18 +1012,49 @@ def build_instruct_calibration_samples(
     indices = list(range(len(examples)))
     rng.shuffle(indices)
 
-    # Hold out ~15% (at least 4 diverse examples) for validation
+    # Hold out ~15% (at least 4 diverse examples) of Instruct dialogs for validation
     n_val = max(4, int(round(len(examples) * 0.15)))
     val_examples = [examples[i] for i in indices[:n_val]]
     train_examples = [examples[i] for i in indices[n_val:]]
 
-    total_tokens = sum(len(ex["tokens"]) for ex in examples)
-    total_stops = sum(sum(1 for f in ex["stop_mask"] if f) for ex in examples)
+    # Build zero-download general English sentence windows for KL-only + [STOP] + Router training
+    # (teaches universal sentence-boundary [STOP] emission & Grab/Flow routing with zero prose style drift)
+    general_kl_windows: List[Dict] = []
+    if include_general_kl_pool:
+        prose = _load_bundled_general_prose()
+        if prose:
+            t, p, s, rl, rv, lm, _ = _encode_turn_with_spot_flow(
+                tokenizer, prose, stop_token_id, start_pulse_id=0, compute_lm_loss=True
+            )
+            step = block_size
+            for start in range(0, max(len(t) - block_size - 1, 1), step):
+                end = min(start + block_size + 1, len(t))
+                if end - start < 48:
+                    break
+                if sum(1 for f in s[start:end] if f) < 2:
+                    continue
+                general_kl_windows.append({
+                    "category": "general_kl_pulse",
+                    "tokens": t[start:end],
+                    "pulse_ids": p[start:end],
+                    "stop_mask": s[start:end],
+                    "role_labels": rl[start:end],
+                    "role_valid": rv[start:end],
+                    "lm_mask": lm[start:end],
+                })
+                if len(general_kl_windows) >= max_general_windows:
+                    break
+            rng.shuffle(general_kl_windows)
+
+    total_tokens = sum(len(ex["tokens"]) for ex in examples) + sum(len(ex["tokens"]) for ex in general_kl_windows)
+    total_stops = sum(sum(1 for f in ex["stop_mask"] if f) for ex in examples) + sum(sum(1 for f in ex["stop_mask"] if f) for ex in general_kl_windows)
     return {
         "train": train_examples,
+        "general_kl_train": general_kl_windows,
         "val": val_examples,
         "num_conversations": len(BUILTIN_CHAT_CONVERSATIONS),
         "num_train_windows": len(train_examples),
+        "num_general_kl_windows": len(general_kl_windows),
         "num_val_windows": len(val_examples),
         "total_tokens": total_tokens,
         "total_stops": total_stops,

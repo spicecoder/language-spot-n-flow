@@ -476,6 +476,8 @@ class ModernSpotFlowWrapper(nn.Module):
         teacher_logits: Optional[torch.Tensor] = None,
         kl_weight: float = 0.0,
         kl_temp: float = 1.5,
+        content_ce_weight: float = 1.0,
+        stop_ce_weight: float = 1.0,
     ) -> Dict[str, Optional[torch.Tensor]]:
         B, T = idx.shape
         device = idx.device
@@ -548,7 +550,18 @@ class ModernSpotFlowWrapper(nn.Module):
             else:
                 content_lm_loss = lm_loss
 
-            loss = lm_loss
+            if content_ce_weight == 1.0 and stop_ce_weight == 1.0:
+                loss = lm_loss
+            else:
+                stop_targets = targets.masked_fill(targets != self.stop_token_id, -1)
+                loss = content_lm_loss * content_ce_weight
+                if (stop_targets != -1).any() and stop_ce_weight > 0.0:
+                    stop_lm_loss = F.cross_entropy(
+                        logits_f32.view(-1, logits_f32.size(-1)),
+                        stop_targets.view(-1),
+                        ignore_index=-1,
+                    )
+                    loss = loss + stop_ce_weight * stop_lm_loss
             if (
                 teacher_logits is not None
                 and kl_weight > 0.0
