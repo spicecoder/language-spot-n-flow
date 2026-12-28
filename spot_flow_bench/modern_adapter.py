@@ -411,13 +411,19 @@ class ModernSpotFlowWrapper(nn.Module):
         cos: torch.Tensor,
         sin: torch.Tensor,
         attn_mask: torch.Tensor,
+        use_base_only: bool = False,
     ) -> torch.Tensor:
         B, T, _ = h_norm.shape
         attn = layer.self_attn
 
-        q = attn.q_proj(h_norm).view(B, T, self.num_heads, self.head_dim).transpose(1, 2)
-        k = attn.k_proj(h_norm).view(B, T, self.num_kv_heads, self.head_dim).transpose(1, 2)
-        v = attn.v_proj(h_norm).view(B, T, self.num_kv_heads, self.head_dim).transpose(1, 2)
+        q_fn = attn.q_proj.base if (use_base_only and isinstance(attn.q_proj, LoRALinear)) else attn.q_proj
+        k_fn = attn.k_proj.base if (use_base_only and isinstance(attn.k_proj, LoRALinear)) else attn.k_proj
+        v_fn = attn.v_proj.base if (use_base_only and isinstance(attn.v_proj, LoRALinear)) else attn.v_proj
+        o_fn = attn.o_proj.base if (use_base_only and isinstance(attn.o_proj, LoRALinear)) else attn.o_proj
+
+        q = q_fn(h_norm).view(B, T, self.num_heads, self.head_dim).transpose(1, 2)
+        k = k_fn(h_norm).view(B, T, self.num_kv_heads, self.head_dim).transpose(1, 2)
+        v = v_fn(h_norm).view(B, T, self.num_kv_heads, self.head_dim).transpose(1, 2)
 
         q, k = apply_rope(q, k, cos, sin)
         k_rep = repeat_kv(k, self.num_kv_groups)
@@ -429,7 +435,34 @@ class ModernSpotFlowWrapper(nn.Module):
         weights = F.softmax(scores, dim=-1, dtype=torch.float32).to(q.dtype)
         out = torch.matmul(weights, v_rep)
         out = out.transpose(1, 2).contiguous().view(B, T, self.num_heads * self.head_dim)
-        return attn.o_proj(out)
+        return o_fn(out)
+
+    @torch.no_grad()
+    def teacher_forward_causal(self, idx: torch.Tensor) -> torch.Tensor:
+        """
+        Zero-VRAM frozen-base causal teacher forward pass (bypasses LoRA, [STOP]
+        deltas, and CompressionGates) for KL self-distillation during Instruct
+        Spot-n-Flow compilation.
+        """
+        B, T = idx.shape
+        device = idx.device
+        x = self.base.embed_tokens(idx)
+        position_ids = torch.arange(T, device=device, dtype=torch.long).unsqueeze(0).expand(B, T)
+        cos, sin = self._compute_rope(x, position_ids)
+
+        q_i = torch.arange(T, device=device).view(1, T, 1)
+        k_i = torch.arange(T, device=device).view(1, 1, T)
+        attn_mask = torch.zeros((1, 1, T, T), device=device, dtype=x.dtype)
+        attn_mask = attn_mask.masked_fill(~(k_i <= q_i).unsqueeze(1), float("-inf"))
+
+        for layer in self.base.layers:
+            residual = x
+            h_norm = layer.input_layernorm(x)
+            h = residual + self._layer_attn_forward(layer, h_norm, cos, sin, attn_mask, use_base_only=True)
+            x = h + layer.mlp(layer.post_attention_layernorm(h))
+
+        x = self.base.norm(x)
+        return self.lm_head(x)
 
     def forward(
         self,
@@ -440,6 +473,9 @@ class ModernSpotFlowWrapper(nn.Module):
         role_labels: Optional[torch.Tensor] = None,
         role_valid: Optional[torch.Tensor] = None,
         evict_penalty: float = float("-inf"),
+        teacher_logits: Optional[torch.Tensor] = None,
+        kl_weight: float = 0.0,
+        kl_temp: float = 1.5,
     ) -> Dict[str, Optional[torch.Tensor]]:
         B, T = idx.shape
         device = idx.device
@@ -488,14 +524,20 @@ class ModernSpotFlowWrapper(nn.Module):
         lm_loss = None
         content_lm_loss = None
         role_loss = None
+        kl_loss = None
 
         if targets is not None:
             logits_f32 = logits.float()
-            lm_loss = F.cross_entropy(
-                logits_f32.view(-1, logits_f32.size(-1)),
-                targets.view(-1),
-                ignore_index=-1,
-            )
+            has_any_target = (targets != -1).any()
+            if has_any_target:
+                lm_loss = F.cross_entropy(
+                    logits_f32.view(-1, logits_f32.size(-1)),
+                    targets.view(-1),
+                    ignore_index=-1,
+                )
+            else:
+                lm_loss = logits_f32.sum() * 0.0
+
             content_targets = targets.masked_fill(targets == self.stop_token_id, -1)
             if (content_targets != -1).any():
                 content_lm_loss = F.cross_entropy(
@@ -508,6 +550,29 @@ class ModernSpotFlowWrapper(nn.Module):
 
             loss = lm_loss
             if (
+                teacher_logits is not None
+                and kl_weight > 0.0
+                and (content_targets != -1).any()
+            ):
+                # KL(p_frozen_causal || p_spotflow) over original vocabulary tokens only
+                # Slice out stop_token_id column so softmax/log_softmax never hit 0 * (-inf) = NaN
+                valid_pos = content_targets != -1
+                s_sel = logits_f32[valid_pos]
+                t_sel = teacher_logits.float()[valid_pos]
+                vocab_n = s_sel.size(-1)
+                if self.stop_token_id == vocab_n - 1:
+                    s_orig = s_sel[:, :-1]
+                    t_orig = t_sel[:, :-1]
+                else:
+                    keep = torch.arange(vocab_n, device=device) != self.stop_token_id
+                    s_orig = s_sel[:, keep]
+                    t_orig = t_sel[:, keep]
+                t_prob = F.softmax(t_orig / kl_temp, dim=-1)
+                s_logp = F.log_softmax(s_orig / kl_temp, dim=-1)
+                kl_loss = F.kl_div(s_logp, t_prob, reduction="batchmean") * (kl_temp * kl_temp)
+                loss = loss + kl_weight * kl_loss
+
+            if (
                 mean_router_logits is not None
                 and role_labels is not None
                 and role_valid is not None
@@ -519,7 +584,7 @@ class ModernSpotFlowWrapper(nn.Module):
                     role_labels[role_valid].float(),
                     pos_weight=pos_w,
                 )
-                loss = lm_loss + self.role_loss_weight * role_loss
+                loss = loss + self.role_loss_weight * role_loss
 
         return {
             "logits": logits,
@@ -527,6 +592,7 @@ class ModernSpotFlowWrapper(nn.Module):
             "lm_loss": lm_loss,
             "content_lm_loss": content_lm_loss,
             "role_loss": role_loss,
+            "kl_loss": kl_loss,
             "router_logits": mean_router_logits,
         }
 
@@ -613,11 +679,13 @@ class ModernSpotFlowWrapper(nn.Module):
         temperature: float = 0.8,
         top_k: Optional[int] = 40,
         seed: int = 42,
+        eos_token_ids: Optional[List[int]] = None,
     ) -> Dict:
         self.eval()
         device = next(self.parameters()).device
         gen = torch.Generator(device=device)
         gen.manual_seed(seed)
+        eos_set = set(eos_token_ids) if eos_token_ids else set()
 
         caches = [ModernLayerKVCache() for _ in range(self.num_layers)]
         buffers: List[List[torch.Tensor]] = [[] for _ in range(self.num_layers)]
@@ -638,6 +706,7 @@ class ModernSpotFlowWrapper(nn.Module):
                 "total_kv": c0.total_len(),
             })
 
+        stopped_by_eos = False
         for _ in range(max_new_tokens):
             logits = self._project_logits(self.base.norm(x_step))[:, -1, :].float()
             if temperature <= 0:
@@ -649,6 +718,10 @@ class ModernSpotFlowWrapper(nn.Module):
                     logits[logits < v[:, [-1]]] = float("-inf")
                 probs = F.softmax(logits, dim=-1)
                 next_tok = int(torch.multinomial(probs, num_samples=1, generator=gen).item())
+
+            if next_tok in eos_set:
+                stopped_by_eos = True
+                break
 
             generated.append(next_tok)
             x_step = self._step_token(next_tok, len(generated) - 1, caches, buffers, device)
@@ -662,6 +735,7 @@ class ModernSpotFlowWrapper(nn.Module):
             })
 
         elapsed = time.perf_counter() - t0
+        actual_new = max(len(generated) - len(prompt_ids), 1)
         totals = [e["total_kv"] for e in kv_trace]
         bytes_per_elem = 2 if self.base.embed_tokens.weight.dtype in (torch.float16, torch.bfloat16) else 4
         # Exact KV cache bytes per token across all layers (GQA-aware: 2 * L * num_kv_heads * head_dim)
@@ -671,12 +745,13 @@ class ModernSpotFlowWrapper(nn.Module):
             "generated_ids": generated,
             "kv_trace": kv_trace,
             "elapsed_sec": round(elapsed, 4),
-            "tok_per_sec": round(max_new_tokens / max(elapsed, 1e-6), 2),
+            "tok_per_sec": round(actual_new / max(elapsed, 1e-6), 2),
             "peak_kv": max(totals) if totals else 0,
             "mean_kv": round(sum(totals) / max(len(totals), 1), 2),
             "peak_kv_kb": round((max(totals) * bytes_per_kv_slot) / 1024.0, 1) if totals else 0.0,
             "mean_kv_kb": round(((sum(totals) / max(len(totals), 1)) * bytes_per_kv_slot) / 1024.0, 1) if totals else 0.0,
             "stop_resets": sum(1 for e in kv_trace if e["is_stop"]),
+            "stopped_by_eos": stopped_by_eos,
         }
 
     def export_adapter_state(self) -> Dict[str, torch.Tensor]:
@@ -774,7 +849,7 @@ def verify_modern_equivalence() -> float:
     stop_mask = torch.tensor([[t == 63 for t in seq]], dtype=torch.bool)
     idx = torch.tensor([seq], dtype=torch.long)
 
-    for w in (0, 1):
+    for w in (0, 1, 2):
         torch.manual_seed(0)
         base_lm = _MockModernLM()
         wrapper = ModernSpotFlowWrapper(
